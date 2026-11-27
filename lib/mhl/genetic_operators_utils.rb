@@ -10,8 +10,36 @@ module MHL
   #
   # These operators are designed to be included in solver classes that
   # define @constraints, @eta_c, @eta_m, @crossover_probability, and
-  # @mutation_probability instance variables.
+  # @mutation_probability instance variables. If the solver also defines
+  # @random (a Random instance, e.g. Random.new(seed)), every random number
+  # comes from it and the search is reproducible; otherwise SecureRandom is
+  # used, as in previous versions.
   module GeneticOperatorsUtils
+    # Uniform random float in [0, 1), or integer in [0, n) if n is given,
+    # from the solver's generator (@random) or from SecureRandom.
+    def random_uniform(n = nil)
+      if @random
+        n ? @random.rand(n) : @random.rand
+      else
+        n ? SecureRandom.random_number(n) : SecureRandom.random_number
+      end
+    end
+
+    # Random index in [0, n) for selection operators (tournaments,
+    # neighborhoods): from @random if set, otherwise from Kernel#rand as in
+    # previous versions.
+    def random_index(n)
+      @random ? @random.rand(n) : rand(n)
+    end
+
+    # Builds the generator from the solver options: opts[:random] (a Random
+    # instance) or opts[:seed] (an integer). nil means not seeded.
+    def self.random_from_options(opts)
+      return opts[:random] if opts[:random]
+      return Random.new(opts[:seed].to_i) unless opts[:seed].nil?
+
+      nil
+    end
     # Simulated Binary Crossover (SBX) as described in [DEB02].
     # This operator simulates the behavior of single-point crossover on
     # binary strings, producing two children from two parents.
@@ -19,9 +47,9 @@ module MHL
       c1 = p1.dup
       c2 = p2.dup
 
-      if SecureRandom.random_number < @crossover_probability
+      if random_uniform < @crossover_probability
         p1.each_index do |i|
-          next unless SecureRandom.random_number < 0.5
+          next unless random_uniform < 0.5
 
           # crossover this variable
           next unless (p1[i] - p2[i]).abs > 1.0e-14
@@ -38,7 +66,7 @@ module MHL
           end
 
           # calculate beta_q from a uniform random number
-          u = SecureRandom.random_number
+          u = random_uniform
 
           # compute spread factor beta for the lower bound
           beta = 1.0 + (2.0 * (y1 - min_val) / (y2 - y1))
@@ -78,7 +106,7 @@ module MHL
     # boundaries.
     def polynomial_mutation(individual)
       individual.each_index do |i|
-        next unless SecureRandom.random_number < @mutation_probability
+        next unless random_uniform < @mutation_probability
 
         min_val = @constraints[:min][i]
         max_val = @constraints[:max][i]
@@ -88,7 +116,7 @@ module MHL
         delta_1 = (y - min_val) / range
         delta_2 = (max_val - y) / range
 
-        u = SecureRandom.random_number
+        u = random_uniform
         if u < 0.5
           xy = 1.0 - delta_1
           val = 2.0 * u + (1.0 - 2.0 * u) * xy**(@eta_m + 1.0)

@@ -76,6 +76,11 @@ module MHL
 
       @exit_condition = opts[:exit_condition]
 
+      # opts[:seed] (integer) or opts[:random] (a Random) makes the search
+      # reproducible: every random choice of the solver comes from this
+      # generator. Without them, SecureRandom and Kernel#rand are used.
+      @random = GeneticOperatorsUtils.random_from_options(opts)
+
       @logger = case opts[:logger]
                 when :stdout
                   Logger.new(STDOUT)
@@ -138,8 +143,8 @@ module MHL
         n.times do |i|
           # Step 2.1: Reproduction
           # randomly select two indices k, l from the neighborhood B(i)
-          k = neighborhoods[i].sample
-          l = neighborhoods[i].sample
+          k = neighborhoods[i][random_index(neighborhoods[i].size)]
+          l = neighborhoods[i][random_index(neighborhoods[i].size)]
 
           # generate a new solution y using SBX crossover and polynomial
           # mutation from x^k and x^l
@@ -195,7 +200,7 @@ module MHL
                     max = @constraints[:max]
                     Array.new(size) do
                       min.zip(max).map do |min_i, max_i|
-                        min_i + SecureRandom.random_number * (max_i - min_i)
+                        min_i + random_uniform * (max_i - min_i)
                       end
                     end
                   end

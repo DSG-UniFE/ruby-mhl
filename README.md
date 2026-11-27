@@ -11,7 +11,9 @@ More specifically, ruby-mhl currently supports several implementations of
 Genetic Algorithms (bitstring and integer vector genotype representations) and
 Particle Swarm Optimization (constrained PSO, quantum-inspired PSO, and a
 multi-swarm version of quantum-inspired PSO), extended with adaptation 
-mechanisms to provide support for dynamic optimization problems.
+mechanisms to provide support for dynamic optimization problems. For
+multi-objective problems, ruby-mhl provides NSGA-II, MOEA/D and a random
+search baseline, all of which can be seeded for reproducible runs.
 
 ruby-mhl was designed for _heavy duty_ target functions, whose evaluation
 typically involves one or more long simulation runs, possibly defined on very
@@ -206,6 +208,113 @@ solver.solve(Proc.new{|x| -(x[0] ** 2 + x[1] ** 2) })
 ```
 
 
+## Multi-objective optimization
+
+The multi-objective solvers minimize a vector of objectives and return an
+approximation of the Pareto front: the set of non-dominated solutions, each
+represented as `{ variables: [...], objectives: [...] }`. The objective
+function receives a solution vector and returns an array of objective values;
+to maximize an objective, negate it. All three solvers share the same
+interface:
+
+| Solver | Class | Method |
+|---|---|---|
+| NSGA-II | `MHL::NSGA2Solver` | non-dominated sorting and crowding distance [DEB02] |
+| MOEA/D | `MHL::MOEADSolver` | decomposition into scalar subproblems with Tchebycheff scalarization [ZHLI07] |
+| Random search | `MHL::RandomSearchSolver` | uniform sampling with an archive of the non-dominated solutions (baseline) |
+
+Common options:
+
+- `constraints`: `{ min: [...], max: [...] }`, the bounds of each variable.
+- `num_objectives`: the number of objectives (at least 2).
+- `population_size`: the population size (NSGA-II: even, default 40; MOEA/D:
+  the desired number of weight vectors, default 100; random search: the
+  points sampled per iteration, default 40).
+- `exit_condition`: a callable that receives the generation (or iteration)
+  number and the current Pareto front, and returns true to stop.
+- `seed` (integer) or `random` (a `Random` instance): makes the run
+  reproducible (see below).
+- `start_population` (NSGA-II, MOEA/D) or `random_position_func`: custom
+  initial points.
+- `logger`, `log_level`, `quiet`: logging.
+
+`solve(func, concurrent: true)` evaluates the population concurrently, as
+for the other solvers.
+
+NSGA-II and MOEA/D use Simulated Binary Crossover (SBX) and polynomial
+mutation [DEB02], with options `eta_c` and `eta_m` (distribution indexes,
+default 20), `crossover_probability` (default 0.9 for NSGA-II, 1.0 for
+MOEA/D) and `mutation_probability` (default 1 / number of variables).
+MOEA/D also takes `neighborhood_size` (T in [ZHLI07], default 20). With m
+objectives, MOEA/D generates its weight vectors with the Das and Dennis
+method [DAS98], so the actual population is the largest number of vectors
+C(H+m-1, m-1) not above `population_size` (e.g. 66 for 3 objectives and a
+desired size of 70). MOEA/D's Tchebycheff scalarization works on the raw
+objective values: scale the objectives to comparable ranges if they differ
+by orders of magnitude.
+
+### Reproducible runs
+
+With `seed:` (or `random:`), every random choice of the solver (initial
+population, crossover, mutation, tournament selection, neighbor selection,
+random sampling) comes from one `Random` generator, so the same seed and the
+same objective function give the same Pareto front, also with concurrent
+evaluation. The solver does not use Ruby's global generator, so a target
+function that calls `srand` (e.g. a simulator seeding its own runs) does not
+affect the search. A `random_position_func`, if given, is called as is: make
+it use a seeded generator too. Without a seed the solvers behave as in
+previous versions (`SecureRandom` and `Kernel#rand`).
+
+For a stochastic algorithm, report several runs with different seeds (e.g.
+the mean and standard deviation of a quality indicator such as the
+hypervolume); the seed makes each run repeatable.
+
+### Comparing solvers with the same budget
+
+NSGA-II evaluates 2 x `population_size` points in the first generation and
+`population_size` in each following one; MOEA/D evaluates its population once
+and then one new point per weight vector per generation; random search
+evaluates `population_size` points per iteration. So G generations of
+NSGA-II with population N (N x (G + 1) evaluations) match G + 1 iterations
+of random search with population N, and G generations of MOEA/D with N
+weight vectors.
+
+#### Example: ZDT1 with NSGA-II, MOEA/D and random search
+
+ZDT1 is a standard bi-objective test problem [DEB02], whose Pareto front is
+_f<sub>2</sub> = 1 - sqrt(f<sub>1</sub>)_:
+
+```ruby
+require 'mhl'
+
+zdt1 = lambda do |x|
+  g = 1.0 + 9.0 * x[1..].sum / (x.size - 1)
+  [x[0], g * (1.0 - Math.sqrt(x[0] / g))]
+end
+
+constraints = { min: Array.new(10, 0.0), max: Array.new(10, 1.0) }
+
+nsga2 = MHL::NSGA2Solver.new(
+  population_size: 40, num_objectives: 2, constraints: constraints, seed: 42,
+  exit_condition: ->(generation, _front) { generation >= 50 }
+)
+moead = MHL::MOEADSolver.new(
+  population_size: 40, neighborhood_size: 10, num_objectives: 2,
+  constraints: constraints, seed: 42,
+  exit_condition: ->(generation, _front) { generation >= 50 }
+)
+random = MHL::RandomSearchSolver.new(
+  population_size: 40, num_objectives: 2, constraints: constraints, seed: 42,
+  exit_condition: ->(iteration, _archive) { iteration >= 51 }
+)
+
+[nsga2, moead, random].each do |solver|
+  front = solver.solve(zdt1)
+  puts "#{solver.class}: #{front.size} non-dominated solutions"
+end
+```
+
+
 ## License
 
 MIT
@@ -276,6 +385,18 @@ available at: [http://clerc.maurice.free.fr/pso/SPSO\_descriptions.pdf](http://c
 [LUKE15] S. Luke, "Essentials of Metaheuristics", 2nd Edition, available at:
 [https://cs.gmu.edu/~sean/book/metaheuristics/](https://cs.gmu.edu/~sean/book/metaheuristics/),
 Online Version 2.2, October 2015.
+
+[DEB02] K. Deb, A. Pratap, S. Agarwal, T. Meyarivan, "A Fast and Elitist
+Multiobjective Genetic Algorithm: NSGA-II", IEEE Transactions on Evolutionary
+Computation, Vol. 6, No. 2, pp. 182-197, April 2002.
+
+[ZHLI07] Q. Zhang, H. Li, "MOEA/D: A Multiobjective Evolutionary Algorithm
+Based on Decomposition", IEEE Transactions on Evolutionary Computation,
+Vol. 11, No. 6, pp. 712-731, December 2007.
+
+[DAS98] I. Das, J. E. Dennis, "Normal-Boundary Intersection: A New Method for
+Generating the Pareto Surface in Nonlinear Multicriteria Optimization
+Problems", SIAM Journal on Optimization, Vol. 8, No. 3, pp. 631-657, 1998.
 
 [DEEP07] K. Deep, M. Thakur, "A new mutation operator for real coded genetic
 algorithms", Applied Mathematics and Computation, Vol. 193, No. 1, pp. 211-230,

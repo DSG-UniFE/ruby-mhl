@@ -62,6 +62,11 @@ module MHL
 
       @exit_condition = opts[:exit_condition]
 
+      # opts[:seed] (integer) or opts[:random] (a Random) makes the search
+      # reproducible: every random choice of the solver comes from this
+      # generator. Without them, SecureRandom and Kernel#rand are used.
+      @random = GeneticOperatorsUtils.random_from_options(opts)
+
       @logger = case opts[:logger]
                 when :stdout
                   Logger.new(STDOUT)
@@ -153,7 +158,7 @@ module MHL
                     max = @constraints[:max]
                     Array.new(@population_size) do
                       min.zip(max).map do |min_i, max_i|
-                        min_i + SecureRandom.random_number * (max_i - min_i)
+                        min_i + random_uniform * (max_i - min_i)
                       end
                     end
                   end
@@ -245,8 +250,8 @@ module MHL
     # An individual is preferred if it has a lower rank, or if ranks are equal,
     # a higher crowding distance.
     def crowded_tournament(population)
-      i = rand(population.size)
-      j = rand(population.size - 1)
+      i = random_index(population.size)
+      j = random_index(population.size - 1)
       j += 1 if j >= i
 
       a = population[i]
