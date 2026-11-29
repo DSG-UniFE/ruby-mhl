@@ -3,6 +3,7 @@ require 'logger'
 require 'securerandom'
 
 require 'mhl/dominance_utils'
+require 'mhl/parallel_evaluation'
 require 'mhl/genetic_operators_utils'
 
 module MHL
@@ -106,7 +107,7 @@ module MHL
         @logger.info("NSGA-II - Starting generation #{gen}") if @logger
 
         # evaluate population
-        evaluate_population(population, func, params[:concurrent])
+        evaluate_population(population, func, params[:concurrent], params[:processes])
 
         if gen == 1
           # for the first generation, just do non-dominated sorting and
@@ -119,7 +120,7 @@ module MHL
         offspring = make_offspring(population)
 
         # evaluate offspring
-        evaluate_population(offspring, func, params[:concurrent])
+        evaluate_population(offspring, func, params[:concurrent], params[:processes])
 
         # combine parent and offspring populations
         combined = population + offspring
@@ -166,8 +167,12 @@ module MHL
       positions.map { |pos| { variables: pos } }
     end
 
-    def evaluate_population(population, func, concurrent)
-      if concurrent
+    # processes: N (> 1) evaluates in N child processes (ParallelEvaluation);
+    # concurrent: true uses threads (useful only for I/O-bound functions).
+    def evaluate_population(population, func, concurrent, processes = nil)
+      if processes && processes.to_i > 1
+        ParallelEvaluation.call(population, func, processes.to_i)
+      elsif concurrent
         # the function to optimize is thread safe: call it multiple times in
         # a concurrent fashion
         # to this end, we use the high level promise-based construct

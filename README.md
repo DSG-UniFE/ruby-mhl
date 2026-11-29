@@ -238,8 +238,18 @@ Common options:
   initial points.
 - `logger`, `log_level`, `quiet`: logging.
 
-`solve(func, concurrent: true)` evaluates the population concurrently, as
-for the other solvers.
+`solve(func, concurrent: true)` evaluates the population concurrently with
+threads, as for the other solvers: useful when the objective function waits
+on I/O. For CPU-bound objective functions (e.g. a simulator), the global VM
+lock keeps threads from running in parallel; `solve(func, processes: N)`
+instead evaluates each population in N child processes (fork, where
+available), one per individual and at most N at a time, and collects the
+objectives in the original order. The objective function must be fork safe;
+changes it makes in memory are lost when the child exits, only its return
+value comes back, and an exception it raises is raised again in the caller
+(`MHL::ParallelEvaluation::ChildError`). NSGA-II and the random search
+evaluate all their populations this way; MOEA/D only the initial one, as it
+evaluates each child as soon as it is generated.
 
 NSGA-II and MOEA/D use Simulated Binary Crossover (SBX) and polynomial
 mutation [DEB02], with options `eta_c` and `eta_m` (distribution indexes,
@@ -259,7 +269,8 @@ With `seed:` (or `random:`), every random choice of the solver (initial
 population, crossover, mutation, tournament selection, neighbor selection,
 random sampling) comes from one `Random` generator, so the same seed and the
 same objective function give the same Pareto front, also with concurrent
-evaluation. The solver does not use Ruby's global generator, so a target
+evaluation or evaluation in processes (the random choices stay in the
+caller). The solver does not use Ruby's global generator, so a target
 function that calls `srand` (e.g. a simulator seeding its own runs) does not
 affect the search. A `random_position_func`, if given, is called as is: make
 it use a seeded generator too. Without a seed the solvers behave as in

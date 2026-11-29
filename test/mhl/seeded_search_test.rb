@@ -59,12 +59,48 @@ describe 'multi-objective solvers with a seed' do
       refute_equal a, b
     end
 
+    it "#{name}: the same seed gives the same Pareto front with evaluation in 4 processes" do
+      skip 'fork not available' unless MHL::ParallelEvaluation.available?
+      a = solvers[name].call(42).solve(zdt1)
+      b = solvers[name].call(42).solve(zdt1, processes: 4)
+      assert_equal a, b
+    end
+
     it "#{name}: a Random instance can be passed instead of a seed" do
       a = solvers[name].call(7).solve(zdt1)
       solver = solvers[name].call(nil)
       solver.instance_variable_set(:@random, Random.new(7))
       assert_equal a, solver.solve(zdt1)
     end
+  end
+end
+
+describe MHL::ParallelEvaluation do
+  before do
+    skip 'fork not available' unless MHL::ParallelEvaluation.available?
+  end
+
+  it 'should evaluate every member without objectives, in order' do
+    pop = (0...10).map { |i| { variables: [i.to_f] } }
+    pop[3][:objectives] = [:kept]
+    MHL::ParallelEvaluation.call(pop, ->(x) { [x[0] * 2, Process.pid] }, 3)
+    assert_equal [:kept], pop[3][:objectives]
+    (pop - [pop[3]]).each { |m| assert_equal m[:variables][0] * 2, m[:objectives][0] }
+    refute_includes pop.map { |m| m[:objectives][1] }, Process.pid
+  end
+
+  it 'should raise in the parent an exception of the objective function' do
+    pop = (0...4).map { |i| { variables: [i] } }
+    err = assert_raises(MHL::ParallelEvaluation::ChildError) do
+      MHL::ParallelEvaluation.call(pop, ->(x) { x[0] == 2 ? raise(ArgumentError, 'boom') : [x[0]] }, 2)
+    end
+    assert_match(/member 2 raised ArgumentError: boom/, err.message)
+  end
+
+  it 'should return results larger than a pipe buffer' do
+    pop = (0...3).map { |i| { variables: [i] } }
+    MHL::ParallelEvaluation.call(pop, ->(x) { Array.new(100_000, x[0]) }, 3)
+    pop.each { |m| assert_equal 100_000, m[:objectives].size }
   end
 end
 

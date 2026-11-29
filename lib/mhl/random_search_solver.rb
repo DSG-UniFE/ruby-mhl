@@ -3,6 +3,7 @@ require 'logger'
 require 'securerandom'
 
 require 'mhl/dominance_utils'
+require 'mhl/parallel_evaluation'
 require 'mhl/genetic_operators_utils'
 
 module MHL
@@ -95,7 +96,7 @@ module MHL
         @logger.info("Random search - Starting iteration #{iteration}") if @logger
 
         batch = sample_batch
-        evaluate_population(batch, func, params[:concurrent])
+        evaluate_population(batch, func, params[:concurrent], params[:processes])
 
         # keep only the non-dominated solutions of the archive and the batch
         combined = archive + batch
@@ -128,8 +129,12 @@ module MHL
       end
     end
 
-    def evaluate_population(population, func, concurrent)
-      if concurrent
+    # processes: N (> 1) evaluates in N child processes (ParallelEvaluation);
+    # concurrent: true uses threads (useful only for I/O-bound functions).
+    def evaluate_population(population, func, concurrent, processes = nil)
+      if processes && processes.to_i > 1
+        ParallelEvaluation.call(population, func, processes.to_i)
+      elsif concurrent
         # the function to optimize is thread safe: call it multiple times in
         # a concurrent fashion
         promises = population.map do |member|
