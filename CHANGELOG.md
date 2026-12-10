@@ -76,6 +76,15 @@
 - Without an exit condition, the solvers stop after `max_iterations`
   (default 1000) instead of looping forever (`GreyWolfSolver` stops after its
   `iterations:`).
+- The `bitstring` gem (from 2010, which also pulled in `versionomy`) is no
+  longer a dependency: the genotypes of the bitstring GA are now
+  `MHL::BitString` objects, with the same semantics as the gem's `BitString`
+  for its commonly used methods (`to_s`, `to_i`, `length`, `[]`, `[]=`,
+  `each`, `population`, `&`, `|`, `^`, `~`, `mask` and `==`), plus working
+  `eql?` and `hash`. Code that refers to the top-level `BitString` class
+  (e.g., a custom `random_func:`) must use `MHL::BitString`, or add the
+  `bitstring` gem to its own dependencies (its objects still work with the
+  GA). Loading ruby-mhl no longer prints Ruby warnings.
 - The logger options (`logger:`, `log_level:` and `quiet:`) are handled by
   one module, `MHL::Logging`, shared by all the solvers, instead of a copy of
   the same code in each one.

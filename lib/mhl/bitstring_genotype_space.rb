@@ -1,4 +1,4 @@
-require 'bitstring'
+require 'mhl/bitstring'
 
 module MHL
 
@@ -51,8 +51,7 @@ module MHL
 
         @bitstring_length.times do |i|
           if mutation_rv.next < @mutation_threshold
-            bitval       = bitstring[i]
-            bitstring[i] = (bitval == 1 ? '0' : '1')
+            bitstring[i] = (bitstring[i] == 1 ? 0 : 1)
           end
         end
       end
@@ -69,10 +68,14 @@ module MHL
           # crossover point in 1..size-1 (the bits below it come from one
           # parent, the others from the other one)
           point    = 1 + @random.rand(size - 1)
-          hi_mask  = bitstring1.mask(point, BitString::LOW_END) # lowest point bits
-          low_mask = bitstring1.mask(size - point, BitString::HIGH_END) # highest size-point bits
-          new_b1   = (bitstring1 & hi_mask) | (bitstring2 & low_mask)
-          new_b2   = (bitstring2 & hi_mask) | (bitstring1 & low_mask)
+          # (only to_i, length and new(integer, length) are used, so that
+          # bit strings of the bitstring gem, e.g. from a custom random_func,
+          # work as well)
+          low_bits  = (1 << point) - 1                 # lowest point bits
+          high_bits = ((1 << size) - 1) ^ low_bits     # highest size-point bits
+          b1, b2    = bitstring1.to_i, bitstring2.to_i
+          new_b1    = bitstring1.class.new((b1 & low_bits) | (b2 & high_bits), size)
+          new_b2    = bitstring2.class.new((b2 & low_bits) | (b1 & high_bits), size)
           return new_b1, new_b2
         end
         return bitstring1, bitstring2
@@ -81,9 +84,9 @@ module MHL
       def default_random_func(one_to_zero_ratio)
         random_percentage_of_ones = one_to_zero_ratio / (1.0 + one_to_zero_ratio)
         lambda do
-          str = (0...@bitstring_length).inject("") do |s,i|
-            s << ((@random.rand < random_percentage_of_ones) ? '1' : '0')
-          end
+          str = Array.new(@bitstring_length) do
+            @random.rand < random_percentage_of_ones ? '1' : '0'
+          end.join
           BitString.new(str, @bitstring_length)
         end
       end

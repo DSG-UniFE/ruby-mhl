@@ -117,8 +117,15 @@ in your Gemfile and run:
 
 ## Genetic Algorithm (GA)
 
-ruby-mhl provides a GA solver capable of working with either the traditional
-bitstring chromosome representation or a integer vector representation variant.
+ruby-mhl provides a GA solver capable of working with the traditional
+bitstring chromosome representation, an integer vector representation, or a
+real vector representation.
+
+With the bitstring representation (`genotype_space_type: :bitstring`), the
+target function receives `MHL::BitString` objects, whose bit 0 is the least
+significant one (the last character of `to_s`): for instance, `g.to_s`,
+`g.to_i`, `g[i]` (0 or 1), `g.each` and `g.population(1)` (the number of
+ones).
 
 #### Example: Solving the parabola function with a integer vector GA
 

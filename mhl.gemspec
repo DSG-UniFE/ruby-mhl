@@ -24,7 +24,6 @@ Gem::Specification.new do |spec|
     'changelog_uri'   => 'https://github.com/mtortonesi/ruby-mhl/blob/master/CHANGELOG.md',
   }
 
-  spec.add_dependency 'bitstring', '~> 1.0'
   spec.add_dependency 'concurrent-ruby', '~> 1.3'
   spec.add_dependency 'erv', '~> 0.4.0'
   # logger is no longer a default gem since Ruby 4.0
