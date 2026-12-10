@@ -4,9 +4,12 @@ module MHL
 
   # This class implements a genotype with bitstring representation
   class BitstringGenotypeSpace
+    # probability of flipping each bit in a mutation
+    attr_reader :mutation_threshold
+
     def initialize(opts)
       @bitstring_length = opts[:bitstring_length].to_i
-      @mutation_threshold = opts[:mutation_threshold] || 0.5
+      self.mutation_threshold = opts[:mutation_threshold] || 0.5
       @recombination_threshold = opts[:recombination_threshold] || 0.5
       unless @bitstring_length and @bitstring_length > 0
         raise ArgumentError, 'Must have positive integer bitstring_length'
@@ -17,6 +20,13 @@ module MHL
       @random = opts[:random] || Random.new
 
       @random_func = opts[:random_func] || default_random_func(opts[:random_one_to_zero_ratio] || 1.0)
+    end
+
+    def mutation_threshold=(threshold)
+      unless threshold.is_a?(Numeric) and threshold >= 0.0 and threshold <= 1.0
+        raise ArgumentError, 'Mutation threshold must be in [0, 1]!'
+      end
+      @mutation_threshold = threshold.to_f
     end
 
     def get_random

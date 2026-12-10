@@ -151,6 +151,43 @@ solver = MHL::GeneticAlgorithmSolver.new(
 solver.solve(Proc.new{|x| -(x[0] ** 2 + x[1] ** 2) })
 ```
 
+#### Mutation strength
+
+`mutation_strength` is a number that grows with the size of the mutations,
+whatever the genotype:
+
+* integer genotypes (with the default `:delta` mutation): the mean change of
+  a mutated gene, `1 / mutation_probability` (mutation deltas follow a
+  geometric distribution [TORTONESI16], so the **higher** the
+  `mutation_probability`, the **smaller** the mutations);
+* real genotypes: the mean fraction of the distance from a bound covered by
+  power mutation [DEEP07] (default 1/11; set it with `mutation_strength:` in
+  `genotype_space_conf`);
+* bitstring genotypes: the probability of flipping each bit
+  (`mutation_threshold:` in `genotype_space_conf`).
+
+It can be changed during the search, e.g. by a controller (the `controller:`
+option, called at the end of every generation). `MHL::RechenbergController`
+adapts it with Rechenberg's 1/5 success rule: every 5 generations, if the
+best fitness improved in more than 1/5 of them, it multiplies the mutation
+strength by 1.1 (larger mutations, to explore more); otherwise it divides it
+by 1.1 (smaller mutations, to refine the current solutions):
+
+```ruby
+solver = MHL::GeneticAlgorithmSolver.new(
+  population_size: 40,
+  genotype_space_type: :real,
+  recombination_probability: 0.5,
+  genotype_space_conf: {
+    dimensions: 2,
+    recombination_type: :intermediate,
+    constraints: Array.new(2) { { from: -100.0, to: 100.0 } },
+  },
+  controller: MHL::RechenbergController.new,
+  max_iterations: 200,
+)
+```
+
 
 ## Particle Swarm Optimization (PSO)
 

@@ -3,7 +3,16 @@ require 'securerandom'
 module MHL
 
   # This class implements a genotype with real space representation
+  #
+  # Mutation is power mutation [DEEP07]: a gene moves towards one of its
+  # bounds by a fraction s = u ** k of the distance from it, with u uniform in
+  # [0, 1). mutation_strength: is the mean of s, 1 / (k + 1) (default 1/11,
+  # i.e., k = 10), so the higher the strength, the larger the mutations.
   class RealVectorGenotypeSpace
+    DEFAULT_MUTATION_STRENGTH = 1.0 / 11.0
+
+    attr_reader :mutation_strength
+
     def initialize(opts, logger)
       @random_func = opts[:random_func]
 
@@ -31,7 +40,20 @@ module MHL
         raise ArgumentError, 'Real-valued GA variants require constraints!'
       end
 
+      self.mutation_strength = opts[:mutation_strength] || DEFAULT_MUTATION_STRENGTH
+
       @logger = logger
+    end
+
+    # mean fraction of the distance from the bound that a mutation covers, in
+    # (0, 1)
+    def mutation_strength=(strength)
+      unless strength.is_a?(Numeric) and strength > 0.0 and strength < 1.0
+        raise ArgumentError, 'Mutation strength must be in (0, 1)!'
+      end
+      @mutation_strength = strength.to_f
+      # exponent of power mutation
+      @mutation_exponent = 1.0 / @mutation_strength - 1.0
     end
 
     def get_random
@@ -76,7 +98,7 @@ module MHL
       # power mutation [DEEP07]
       # NOTE: this mutation operator won't work unless constraints are given
       def power_mutation(parent, mutation_rv)
-        s = mutation_rv.next ** 10.0
+        s = mutation_rv.next ** @mutation_exponent
 
         min = @constraints.map{|x| x[:from] }
         max = @constraints.map{|x| x[:to] }

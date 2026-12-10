@@ -2,15 +2,34 @@
 
 ## Unreleased
 
+### Added
+
+- `GeneticAlgorithmSolver#mutation_strength` (and `mutation_strength=` and
+  `mutation_strength_range`), a measure of the size of the mutations that
+  grows with it for every genotype: the mean delta (1 /
+  `mutation_probability`) for integer genotypes with `:delta` mutation, the
+  mean step of power mutation for real genotypes, and the flip probability
+  (`mutation_threshold`) for bitstring genotypes.
+- `mutation_strength:` option of real genotype spaces, which sets the
+  exponent of power mutation (previously fixed at 10, i.e., a strength of
+  1/11, still the default).
+- `HyperMutationPlusRechenbergController#reset_mutation_strength`.
+
 ### Fixed
 
+- `RechenbergController` adapted the mutation in the opposite direction to
+  Rechenberg's 1/5 success rule: when more than 1/5 of the generations
+  improved the best fitness, it increased `mutation_probability`, which makes
+  integer mutations **smaller** (their mean is 1 / `mutation_probability`).
+  It now adapts the new mutation strength (see below) in the right
+  direction: larger mutations after successful generations, smaller ones
+  otherwise. **This changes the behavior of existing runs that use it**, also
+  through `HyperMutationPlusRechenbergController`.
 - `RechenbergController` and `HyperMutationPlusRechenbergController` failed
-  with a `NoMethodError` with real and bitstring GAs, which have no mutation
-  probability (only the integer GA has one). They now raise an
-  `ArgumentError` explaining that they work only with integer genotypes, and
-  `GeneticAlgorithmSolver#mutation_probability=` rejects non-integer
-  genotypes (it silently replaced their mutation random variable with a
-  geometric one).
+  with a `NoMethodError` with real and bitstring GAs: they now work with them
+  too. `GeneticAlgorithmSolver#mutation_probability=` now rejects
+  non-integer genotypes (it silently replaced their mutation random variable
+  with a geometric one).
 - `fitness_history` and `front_size_history` were `nil` before the first run:
   they are now empty arrays.
 

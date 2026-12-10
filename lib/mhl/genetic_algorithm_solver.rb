@@ -121,6 +121,57 @@ module MHL
       @genotype_space.mutation_rate = rate
     end
 
+    # Strength of mutation, a positive number that grows with the size of the
+    # mutations, for any genotype (it is what RechenbergController adapts):
+    # * integer genotypes (with mutation_type :delta): the mean mutation delta,
+    #   1 / mutation_probability;
+    # * real genotypes: the mean fraction of the distance from the bound
+    #   covered by power mutation (see RealVectorGenotypeSpace);
+    # * bitstring genotypes: the probability of flipping each bit
+    #   (mutation_threshold).
+    def mutation_strength
+      case @genotype_space
+      when IntegerVectorGenotypeSpace
+        check_delta_mutation
+        1.0 / @mutation_probability
+      when RealVectorGenotypeSpace
+        @genotype_space.mutation_strength
+      when BitstringGenotypeSpace
+        @genotype_space.mutation_threshold
+      end
+    end
+
+    def mutation_strength=(strength)
+      case @genotype_space
+      when IntegerVectorGenotypeSpace
+        check_delta_mutation
+        unless strength.is_a?(Numeric) and strength > 1.0
+          raise ArgumentError, 'Mutation strength must be greater than 1 for integer genotypes!'
+        end
+        self.mutation_probability = 1.0 / strength
+      when RealVectorGenotypeSpace
+        @genotype_space.mutation_strength = strength
+      when BitstringGenotypeSpace
+        @genotype_space.mutation_threshold = strength
+      end
+    end
+
+    # range of the mutation strength that controllers should keep to:
+    # * integer genotypes: mean deltas between 1/0.99 and 100 (i.e., mutation
+    #   probabilities between 0.01 and 0.99);
+    # * real genotypes: between 0.001 and 0.5 (power mutation exponents
+    #   between 999 and 1);
+    # * bitstring genotypes: flip probabilities between 0.001 and 0.5.
+    def mutation_strength_range
+      case @genotype_space
+      when IntegerVectorGenotypeSpace
+        check_delta_mutation
+        (1.0 / 0.99)..100.0
+      else
+        0.001..0.5
+      end
+    end
+
     # mutation probability (only for integer genotypes): the parameter of the
     # geometric distribution of the mutations, whose mean is
     # 1 / mutation_probability (so, the higher the probability, the smaller
@@ -247,6 +298,14 @@ module MHL
         end
 
         return children
+      end
+
+      # the mutation strength of integer genotypes is that of delta mutation
+      # (random resetting does not depend on mutation_probability)
+      def check_delta_mutation
+        return if @genotype_space.mutation_type == :delta
+
+        raise ArgumentError, 'Mutation strength is supported only with :delta mutation for integer genotypes'
       end
 
       # This method implements binary tournament selection, which is probably

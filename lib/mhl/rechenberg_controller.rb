@@ -1,8 +1,25 @@
 module MHL
+  # Adapts the mutation strength of a GeneticAlgorithmSolver (to be passed as
+  # its :controller option) with Rechenberg's 1/5 success rule: every
+  # `generations` generations, if the best fitness improved in more than
+  # `threshold` of them (1/5 by default), the mutation strength is multiplied
+  # by TAU (larger mutations, to explore more); otherwise it is divided by TAU
+  # (smaller mutations, to refine the current solutions). The strength stays
+  # within the range of the solver (see
+  # GeneticAlgorithmSolver#mutation_strength_range).
+  #
+  # It works with integer (with :delta mutation), real and bitstring
+  # genotypes (see GeneticAlgorithmSolver#mutation_strength).
+  #
+  # NOTE: before version 0.5.1, it adapted mutation_probability in the
+  # opposite direction (it made integer mutations smaller after successful
+  # generations), and worked only with integer genotypes.
   class RechenbergController
 
     DEFAULT_THRESHOLD = 1.0/5.0
     TAU = 1.10
+    # bounds of the mutation probability of integer genotypes (see
+    # GeneticAlgorithmSolver#mutation_strength_range)
     P_M_MAX = 0.99
     P_M_MIN = 0.01
 
@@ -19,37 +36,29 @@ module MHL
     end
 
     def call(solver, best)
-      # only the GA with integer genotypes has a mutation probability (the
-      # parameter of the geometric distribution of its mutations)
-      if solver.mutation_probability.nil?
-        raise ArgumentError, "#{self.class.name.split('::').last} works only with " \
-                             'integer genotypes (it adapts mutation_probability)'
-      end
-
       @history << best
 
-      if @history.size > @generations
-        # calculate improvement ratio
-        res = @history.each_cons(2).inject(0) {|s,x| s += 1 if x[1][:fitness] > x[0][:fitness]; s } / (@history.size - 1).to_f
-        if res > @threshold
-          # we had enough improvements - decrease impact of mutation
-          # increase mutation probability by 5% or to P_M_MAX
-          old_p_m = solver.mutation_probability
-          new_p_m = [ old_p_m * TAU, P_M_MAX ].min
-          @logger.info "increasing mutation_probability from #{old_p_m} to #{new_p_m}" if @logger
-          solver.mutation_probability = new_p_m
-        else
-          # we didn't have enough improvements - increase impact of mutation
-          # decrease mutation probability by 5% or to P_M_MAX
-          old_p_m = solver.mutation_probability
-          new_p_m = [ old_p_m / TAU, P_M_MIN ].max
-          @logger.info "decreasing mutation_probability from #{old_p_m} to #{new_p_m}" if @logger
-          solver.mutation_probability = new_p_m
-        end
+      return unless @history.size > @generations
 
-        # reset
-        @history.shift(@history.size-1)
+      # ratio of the generations in which the best fitness improved
+      successes = @history.each_cons(2).count { |previous, current| current[:fitness] > previous[:fitness] }
+      ratio = successes / (@history.size - 1).to_f
+
+      old_strength = solver.mutation_strength
+      range = solver.mutation_strength_range
+      if ratio > @threshold
+        # enough improvements: explore more, with larger mutations
+        new_strength = [old_strength * TAU, range.max].min
+        @logger&.info "increasing mutation strength from #{old_strength} to #{new_strength}"
+      else
+        # not enough improvements: refine, with smaller mutations
+        new_strength = [old_strength / TAU, range.min].max
+        @logger&.info "decreasing mutation strength from #{old_strength} to #{new_strength}"
       end
+      solver.mutation_strength = new_strength
+
+      # start a new observation period from the last best
+      @history.shift(@history.size - 1)
     end
   end
 

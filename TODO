@@ -3,18 +3,6 @@ IMPORTANT
 * improve tournament selection (with default value of k=3): the GA and
   NSGA-II still use binary tournaments
 * implement measure of population diversity
-* make "mutation intensity" consistent across GA genotypes:
-  - integer genotypes: the mutation delta is geometric with mean
-    1/mutation_probability, so a higher mutation_probability gives smaller
-    mutations (and every mutated gene changes by at least 1)
-  - real genotypes: power mutation [DEEP07] has a fixed index (the exponent
-    10 in power_mutation) and no parameter to tune it
-  - bitstring genotypes: mutation_threshold is the probability of flipping
-    each bit, so a higher value gives more mutation
-  - check the direction of RechenbergController: it raises
-    mutation_probability (i.e., makes integer mutations smaller) when more
-    than 1/5 of the generations improve the best fitness, while Rechenberg's
-    1/5 success rule enlarges the steps in that case
 * implement support for easy definition of memetic algorithms
 * implement SPSO (in PSO movement update, do not use the global best as informant but use
   "links" from neighboring particles)
