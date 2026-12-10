@@ -1,5 +1,6 @@
 require 'concurrent'
 require 'logger'
+require 'mhl/logging'
 
 require 'mhl/pso_swarm'
 require 'mhl/evaluation'
@@ -9,6 +10,8 @@ module MHL
   # This solver implements the "canonical" variant of PSO called Constrained
   # PSO. For more information, refer to equation 4.30 of [SUN11].
   class ParticleSwarmOptimizationSolver
+    include Logging
+
     # This is the default swarm size recommended by SPSO 2011 [CLERC12].
     DEFAULT_SWARM_SIZE = 40
 
@@ -35,20 +38,7 @@ module MHL
 
       @exit_condition = opts[:exit_condition]
 
-      @logger = case opts[:logger]
-                when :stdout
-                  Logger.new(STDOUT)
-                when :stderr
-                  Logger.new(STDERR)
-                else
-                  opts[:logger]
-                end
-
-      @quiet = opts[:quiet]
-
-      return unless @logger && opts[:log_level]
-
-      @logger.level = opts[:log_level]
+      setup_logger(opts)
     end
 
     # This is the method that solves the optimization problem

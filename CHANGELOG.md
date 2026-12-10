@@ -55,6 +55,9 @@
   seeding its own runs) no longer affects them (it affected the parts using
   `Kernel#rand`, such as the tournament selection of the GA and the Grey Wolf
   solver).
+- The logger options (`logger:`, `log_level:` and `quiet:`) are handled by
+  one module, `MHL::Logging`, shared by all the solvers, instead of a copy of
+  the same code in each one.
 - `MultiSwarmQPSOSolver` now honors `concurrent: true` (it always evaluated
   sequentially), and evaluates all the particles of an iteration, and the
   attractors re-evaluated to detect changes, in a single batch.

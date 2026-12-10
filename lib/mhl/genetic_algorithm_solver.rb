@@ -1,6 +1,7 @@
 require 'concurrent'
 require 'erv'
 require 'logger'
+require 'mhl/logging'
 
 require 'mhl/bitstring_genotype_space'
 require 'mhl/integer_vector_genotype_space'
@@ -12,6 +13,8 @@ require 'mhl/genetic_operators_utils'
 module MHL
 
   class GeneticAlgorithmSolver
+    include Logging
+
     # mutation_probability is the parameter that controls the intensity of mutation
     attr_reader :mutation_probability, :best_positions, :evaluations
 
@@ -42,20 +45,7 @@ module MHL
       @random = GeneticOperatorsUtils.random_from_options(opts) || Random.new
       genotype_space_conf = opts[:genotype_space_conf].merge(random: @random)
 
-      case opts[:logger]
-      when :stdout
-        @logger = Logger.new(STDOUT)
-      when :stderr
-        @logger = Logger.new(STDERR)
-      else
-        @logger = opts[:logger]
-      end
-
-      @quiet = opts[:quiet]
-
-      if @logger && opts[:log_level]
-        @logger.level = opts[:log_level]
-      end
+      setup_logger(opts)
 
       # perform genotype space-specific configuration
       case opts[:genotype_space_type]

@@ -1,5 +1,6 @@
 require 'concurrent'
 require 'logger'
+require 'mhl/logging'
 require 'securerandom'
 
 require 'mhl/charged_swarm'
@@ -28,6 +29,8 @@ module MHL
   # Optimization Problems", which improved the first version of the algorithhm
 
   class MultiSwarmQPSOSolver
+    include Logging
+
     # best_positions: the best height after each iteration
     # evaluations: number of evaluations of the target function in the last run
     attr_reader :best_positions, :evaluations
@@ -63,18 +66,7 @@ module MHL
       # http://vigir.missouri.edu/~gdesouza/Research/Conference_CDs/IEEE_WCCI_2020/CEC/Papers/E-24158.pdf
       @r_excl = 1.0
 
-      @logger = case opts[:logger]
-                when :stdout
-                  Logger.new(STDOUT)
-                when :stderr
-                  Logger.new(STDERR)
-                else
-                  opts[:logger]
-                end
-
-      @quiet = opts[:quiet]
-
-      @logger.level = opts[:log_level] if @logger && opts[:log_level]
+      setup_logger(opts)
 
       @best_positions = []
       @evaluations = 0

@@ -1,5 +1,6 @@
 require 'concurrent'
 require 'logger'
+require 'mhl/logging'
 require 'securerandom'
 
 require 'mhl/dominance_utils'
@@ -22,6 +23,8 @@ module MHL
   # All objectives are minimized. If you need to maximize an objective,
   # negate it in the objective function.
   class NSGA2Solver
+    include Logging
+
     include GeneticOperatorsUtils
 
     attr_reader :best_positions
@@ -69,22 +72,9 @@ module MHL
       # generator. Without them, SecureRandom and Kernel#rand are used.
       @random = GeneticOperatorsUtils.random_from_options(opts)
 
-      @logger = case opts[:logger]
-                when :stdout
-                  Logger.new(STDOUT)
-                when :stderr
-                  Logger.new(STDERR)
-                else
-                  opts[:logger]
-                end
-
-      @quiet = opts[:quiet]
+      setup_logger(opts)
 
       @best_positions = []
-
-      return unless @logger && opts[:log_level]
-
-      @logger.level = opts[:log_level]
     end
 
     # This is the method that solves the multi-objective optimization problem

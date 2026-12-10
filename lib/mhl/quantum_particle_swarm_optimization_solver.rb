@@ -1,5 +1,6 @@
 require 'concurrent'
 require 'logger'
+require 'mhl/logging'
 require 'securerandom'
 
 require 'mhl/qpso_swarm'
@@ -13,6 +14,8 @@ module MHL
   # [SUN11] Jun Sun, Choi-Hong Lai, Xiao-Jun Wu, "Particle Swarm Optimisation:
   # Classical and Quantum Perspectives", CRC Press, 2011
   class QuantumPSOSolver
+    include Logging
+
     DEFAULT_SWARM_SIZE = 40
 
     # best_positions: the best height after each iteration
@@ -45,20 +48,7 @@ module MHL
 
       @exit_condition = opts[:exit_condition]
 
-      @logger = case opts[:logger]
-                when :stdout
-                  Logger.new(STDOUT)
-                when :stderr
-                  Logger.new(STDERR)
-                else
-                  opts[:logger]
-                end
-
-      @quiet = opts[:quiet]
-
-      return unless @logger && opts[:log_level]
-
-      @logger.level = opts[:log_level]
+      setup_logger(opts)
     end
 
     # This is the method that solves the optimization problem

@@ -1,5 +1,6 @@
 require 'erv'
 require 'logger'
+require 'mhl/logging'
 require 'concurrent'
 require 'mhl/evaluation'
 require 'mhl/genetic_operators_utils'
@@ -16,6 +17,8 @@ require 'mhl/genetic_operators_utils'
 
 module MHL
   class GreyWolfSolver 
+    include Logging
+
     # best_positions: the best fitness after each iteration
     # evaluations: number of evaluations of the target function in the last run
     attr_reader :best_positions, :evaluations
@@ -56,20 +59,7 @@ module MHL
       @best_positions = []
       @evaluations = 0
 
-      case opts[:logger]
-      when :stdout
-        @logger = Logger.new(STDOUT)
-      when :stderr
-        @logger = Logger.new(STDERR)
-      else
-        @logger = opts[:logger]
-      end
-
-      @quiet = opts[:quiet]
-
-      if @logger && opts[:log_level]
-        @logger.level = opts[:log_level]
-      end
+      setup_logger(opts)
 
     end
 
