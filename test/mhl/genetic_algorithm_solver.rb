@@ -1,3 +1,5 @@
+require 'sequential_check'
+
 describe MHL::GeneticAlgorithmSolver do
 
   let :logger do
@@ -70,16 +72,9 @@ describe MHL::GeneticAlgorithmSolver do
   with 'sequential' do
 
     it 'should solve a non-thread safe function sequentially' do
-      # here we create a specially modified version of the function to optimize
-      # that raises an error if called concurrently
-      mx = Mutex.new
-      func = -> position do
-        raise "Sequential call check failed" if mx.locked?
-        mx.synchronize do
-          sleep 0.0005
-          -(position.inject(0.0) {|s,x| s += x**2 })
-        end
-      end
+      # wrap the function to optimize so that it raises an error if called
+      # concurrently
+      func = SequentialCheck.wrap(->(position) { -(position.inject(0.0) {|s,x| s += x**2 }) })
 
       result = solver.solve(func)
       expect(result[:fitness]).to be == 0

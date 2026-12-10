@@ -1,3 +1,5 @@
+require 'sequential_check'
+
 describe MHL::MultiSwarmQPSOSolver do
   let :logger do
     :stderr
@@ -33,23 +35,34 @@ describe MHL::MultiSwarmQPSOSolver do
   end
 
   with 'sequential' do
+    # this test checks sequential evaluation, while accuracy is checked by the
+    # convergence test below: stop at 0.01 (typically within 100 iterations),
+    # like the other PSO tests, to keep its running time low
+    let :sequential_solver do
+      MHL::MultiSwarmQPSOSolver.new(
+        num_swarms: 4,
+        swarm_size: 10,
+        constraints: {
+          min: [-100, -100, -100, -100, -100],
+          max: [100,  100,  100,  100,  100]
+        },
+        exit_condition: lambda { |iteration, best|
+          iteration >= 1000 || best[:height].abs < 0.01
+        },
+        logger: logger,
+        log_level: log_level
+      )
+    end
+
     it 'should solve a non-thread safe function sequentially' do
-      # here we create a specially modified version of the function to optimize
-      # that raises an error if called concurrently
-      mx = Mutex.new
-      sequential_func = lambda do |position|
-        raise 'Sequential call check failed' if mx.locked?
+      # wrap the function to optimize so that it raises an error if called
+      # concurrently
+      sequential_func = SequentialCheck.wrap(func)
 
-        mx.synchronize do
-          sleep 0.0005
-          -(position.inject(0.0) { |s, x| s += x**2 })
-        end
-      end
-
-      result = solver.solve(sequential_func)
+      result = sequential_solver.solve(sequential_func)
       expect(result).to be_truthy
       expect(result[:height]).to be_truthy
-      expect(result[:height]).to be >= -0.001
+      expect(result[:height]).to be >= -0.01
     end
 
     it 'should converge to the optimum of a negative sphere function' do

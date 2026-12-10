@@ -1,3 +1,5 @@
+require 'sequential_check'
+
 describe MHL::NSGA2Solver do
   let :logger do
     :stderr
@@ -99,17 +101,9 @@ describe MHL::NSGA2Solver do
 
   with 'sequential' do
     it 'should solve a non-thread safe function sequentially' do
-      # here we create a specially modified version of the function to optimize
-      # that raises an error if called concurrently
-      mx = Mutex.new
-      func = lambda do |variables|
-        raise 'Sequential call check failed' if mx.locked?
-
-        mx.synchronize do
-          sleep 0.001
-          zdt1.call(variables)
-        end
-      end
+      # wrap the function to optimize so that it raises an error if called
+      # concurrently
+      func = SequentialCheck.wrap(zdt1, sleep_time: 0.001)
 
       result = solver.solve(func)
 
