@@ -2,7 +2,6 @@
 
 [![Gem Version](https://badge.fury.io/rb/mhl.svg)](https://badge.fury.io/rb/mhl)
 [![Build Status](https://github.com/mtortonesi/ruby-mhl/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/mtortonesi/ruby-mhl/actions/workflows/test.yml)
-[![Code Climate](https://codeclimate.com/github/mtortonesi/ruby-mhl.png)](https://codeclimate.com/github/mtortonesi/ruby-mhl)
 
 ruby-mhl is a scientific library that provides a fairly large array of advanced
 computational intelligence methods for continuous optimization solutions.
@@ -18,11 +17,16 @@ search baseline, all of which can be seeded for reproducible runs.
 ruby-mhl was designed for _heavy duty_ target functions, whose evaluation
 typically involves one or more long simulation runs, possibly defined on very
 complex domains (or search spaces). To this end, ruby-mhl allows to evaluate
-the target function in a concurrent fashion, automatically taking advantage of
-the full amount of parallelism offered by the processor if the application is
-running on a Ruby interpreter that does not have a GIL, such as JRuby.
-(ruby-mhl will work with any Ruby interpreter, but the adoption of JRuby is
-strongly recommended for performance reasons.)
+the target function in parallel:
+
+* with `concurrent: true`, the solvers evaluate it in multiple threads. This
+  speeds up target functions that spend most of their time waiting (e.g., for
+  an external simulator), but not CPU-bound Ruby code, as the standard Ruby
+  interpreter runs Ruby code in one thread at a time;
+* with `processes: N`, the multi-objective solvers evaluate it in N child
+  processes, so CPU-bound target functions run in parallel on all the cores
+  of the processor (this requires `fork`, which is not available on Windows
+  and JRuby).
 
 
 ## Installation

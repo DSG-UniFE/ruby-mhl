@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.2 (2026-12-10)
+
+### Changed
+
+- The gem now contains only the library and its documentation (`lib/`,
+  `README.md`, `CHANGELOG.md` and `LICENSE`): tests, CI configuration and
+  development tools are no longer packaged.
+- README: the dead Code Climate badge was removed, and the description of
+  parallel evaluation was updated (threads with `concurrent: true`, child
+  processes with `processes: N`), replacing the outdated recommendation to use
+  JRuby.
+
 ## 0.4.1 (2026-12-10)
 
 ### Fixed

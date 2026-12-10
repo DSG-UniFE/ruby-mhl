@@ -12,9 +12,9 @@ Gem::Specification.new do |spec|
   spec.homepage      = 'https://github.com/mtortonesi/ruby-mhl'
   spec.license       = 'MIT'
 
-  spec.files         = `git ls-files`.split($/).reject { |x| x == '.gitignore' }
-  spec.executables   = spec.files.grep(%r{^bin/}) { |f| File.basename(f) }
-  spec.test_files    = spec.files.grep(%r{^(test|spec|features)/})
+  # ship only the library and its documentation (tests, CI configuration and
+  # development tools stay in the repository)
+  spec.files         = Dir['lib/**/*.rb'] + %w[README.md CHANGELOG.md LICENSE]
   spec.require_paths = ['lib']
 
   spec.required_ruby_version = '>= 3.3'
