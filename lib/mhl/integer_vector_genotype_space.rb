@@ -1,7 +1,27 @@
+require 'securerandom'
+
 module MHL
 
   # This class implements a genotype with integer space representation
+  #
+  # Options (in addition to dimensions, random_func and constraints):
+  #
+  # * recombination_type: :intermediate, :line or :uniform. Uniform crossover
+  #   swaps each gene between the parents with probability 0.5; it is the
+  #   natural choice for categorical genes (e.g., the index of the node
+  #   hosting a component), for which interpolating between parents makes no
+  #   sense.
+  # * mutation_type: :delta (default) perturbs genes by a geometrically
+  #   distributed delta [TORTONESI16]; :reset replaces genes with a value drawn
+  #   uniformly within the constraints (random resetting, requires
+  #   constraints), again the natural choice for categorical genes.
+  # * mutation_rate: probability that each gene is mutated (default 1.0, i.e.,
+  #   all genes, which was the only available behavior before this option was
+  #   introduced). It can be changed at run time (see #mutation_rate=), e.g.,
+  #   to implement hypermutation in dynamic environments.
   class IntegerVectorGenotypeSpace
+    attr_reader :mutation_rate, :mutation_type
+
     def initialize(opts, logger)
       @random_func = opts[:random_func]
 
@@ -10,14 +30,15 @@ module MHL
         raise ArgumentError, 'Must have positive integer dimensions'
       end
 
-      # TODO: enable to choose which recombination function to use
       case opts[:recombination_type].to_s
       when /intermediate/i
         @recombination_func = :extended_intermediate_recombination_int
       when /line/i
         @recombination_func = :extended_line_recombination_int
+      when /uniform/i
+        @recombination_func = :uniform_recombination_int
       else
-        raise ArgumentError, 'Recombination function must be either line or intermediate!'
+        raise ArgumentError, 'Recombination function must be either line, intermediate, or uniform!'
       end
 
       @constraints = opts[:constraints]
@@ -25,7 +46,25 @@ module MHL
         raise ArgumentError, 'Constraints must be provided for every dimension!'
       end
 
+      @mutation_type = (opts[:mutation_type] || :delta).to_sym
+      unless %i[delta reset].include?(@mutation_type)
+        raise ArgumentError, 'Mutation type must be either :delta or :reset!'
+      end
+      if @mutation_type == :reset and @constraints.nil?
+        raise ArgumentError, 'Random resetting mutation requires constraints!'
+      end
+
+      self.mutation_rate = opts[:mutation_rate].nil? ? 1.0 : opts[:mutation_rate]
+
       @logger = logger
+    end
+
+    def mutation_rate=(rate)
+      rate = rate.to_f
+      unless rate >= 0.0 and rate <= 1.0
+        raise ArgumentError, 'Mutation rate must be in the [0,1] range!'
+      end
+      @mutation_rate = rate
     end
 
     def get_random
@@ -33,15 +72,16 @@ module MHL
         @random_func.call
       else
         if @constraints
-          @constraints.map{|x| x[:from] + SecureRandom.random_number(x[:to] - x[:from]) }
+          # NOTE: constraints are inclusive at both ends (see repair_chromosome)
+          @constraints.map{|x| x[:from] + SecureRandom.random_number(x[:to] - x[:from] + 1) }
         else
           raise 'Automated random genotype generation when no constraints are provided is not implemented yet!'
         end
       end
     end
 
-    # reproduction with random geometric mutation
-    # and intermediate recombination
+    # reproduction with mutation (geometric delta or random resetting)
+    # followed by recombination
     def reproduce_from(p1, p2, mutation_rv, recombination_rv)
       # make copies of p1 and p2
       # (we're only interested in the :genotype key)
@@ -49,8 +89,8 @@ module MHL
       c2 = { genotype: p2[:genotype].dup }
 
       # mutation comes first
-      random_delta_mutation(c1[:genotype], mutation_rv)
-      random_delta_mutation(c2[:genotype], mutation_rv)
+      mutate(c1[:genotype], mutation_rv)
+      mutate(c2[:genotype], mutation_rv)
 
       # and then recombination
       send(@recombination_func, c1[:genotype], c2[:genotype], recombination_rv)
@@ -66,10 +106,25 @@ module MHL
 
     private
 
-      # mutation based on random perturbations of (all) the individual's
+      def mutate(g, mutation_rv)
+        case @mutation_type
+        when :delta
+          random_delta_mutation(g, mutation_rv)
+        when :reset
+          random_reset_mutation(g)
+        end
+      end
+
+      def mutate_gene?
+        @mutation_rate >= 1.0 or SecureRandom.random_number < @mutation_rate
+      end
+
+      # mutation based on random perturbations of the individual's
       # chromosomes, according to a geometric distribution [TORTONESI16]
       def random_delta_mutation(g, mutation_rv)
         g.each_index do |i|
+          next unless mutate_gene?
+
           delta = mutation_rv.next
 
           if rand() >= 0.5
@@ -79,6 +134,23 @@ module MHL
             # ... and half of the times it will be negative
             g[i] -= delta
           end
+        end
+      end
+
+      # random resetting: the mutated gene takes a different value drawn
+      # uniformly within the constraints
+      def random_reset_mutation(g)
+        g.each_index do |i|
+          next unless mutate_gene?
+
+          from = @constraints[i][:from]
+          to   = @constraints[i][:to]
+          next if to <= from
+
+          # draw among the to - from values different from the current one
+          v = from + SecureRandom.random_number(to - from)
+          v += 1 if v >= g[i]
+          g[i] = v
         end
       end
 
@@ -116,6 +188,16 @@ module MHL
           s = ( beta * g2[i] + (1.0 -  beta) * g1[i] + 0.5).floor
           g1[i] = t
           g2[i] = s
+        end
+      end
+
+      # uniform crossover (see [LUKE15] page 38): every gene is swapped
+      # between the two chromosomes with probability 0.5
+      def uniform_recombination_int(g1, g2, _recombination_rv)
+        raise ArgumentError, 'g1 and g2 must have the same dimension' unless g1.size == g2.size
+
+        g1.each_index do |i|
+          g1[i], g2[i] = g2[i], g1[i] if SecureRandom.random_number < 0.5
         end
       end
 

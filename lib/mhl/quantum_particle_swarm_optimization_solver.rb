@@ -26,6 +26,12 @@ module MHL
 
       @best_positions = []
 
+      # contraction-expansion coefficient: either a number or a callable
+      # object receiving the iteration number (to implement time-varying
+      # schedules, e.g., a high value to favor exploration after a change of
+      # the environment that decreases over time to favor exploitation)
+      @alpha = opts[:alpha]
+
       @exit_condition = opts[:exit_condition]
 
       @logger = case opts[:logger]
@@ -52,8 +58,11 @@ module MHL
     def solve(func, params = {})
       # initialize particle positions
       init_pos = if @start_positions
-                   # start positions have the highest priority
-                   @start_positions
+                   # start positions have the highest priority. they can be
+                   # partial (e.g., a few solutions found in a previous run):
+                   # fill the swarm up with random positions
+                   @start_positions.first(@swarm_size).map(&:dup) +
+                     Array.new([@swarm_size - @start_positions.size, 0].max) { random_position }
                  elsif @random_position_func
                    # random_position_func has the second highest priority
                    Array.new(@swarm_size) { @random_position_func.call }
@@ -61,20 +70,14 @@ module MHL
                    # constraints were given, so we use them to initialize particle
                    # positions. to this end, we adopt the SPSO 2006-2011 random position
                    # initialization algorithm [CLERC12].
-                   Array.new(@swarm_size) do
-                     min = @constraints[:min]
-                     max = @constraints[:max]
-                     # randomization is independent along each dimension
-                     min.zip(max).map do |min_i, max_i|
-                       min_i + SecureRandom.random_number * (max_i - min_i)
-                     end
-                   end
+                   Array.new(@swarm_size) { random_position }
                  else
                    raise ArgumentError, 'Not enough information to initialize particle positions!'
                  end
 
       swarm = QPSOSwarm.new(size: @swarm_size, initial_positions: init_pos,
-                            constraints: @constraints, logger: @logger)
+                            alpha: @alpha, constraints: @constraints,
+                            logger: @logger)
 
       # initialize variables
       iter = 0
@@ -131,6 +134,21 @@ module MHL
       end while @exit_condition.nil? or !@exit_condition.call(iter, overall_best)
 
       overall_best
+    end
+
+    private
+
+    # randomization is independent along each dimension
+    def random_position
+      if @random_position_func
+        @random_position_func.call
+      elsif @constraints
+        @constraints[:min].zip(@constraints[:max]).map do |min_i, max_i|
+          min_i + SecureRandom.random_number * (max_i - min_i)
+        end
+      else
+        raise ArgumentError, 'Not enough information to initialize particle positions!'
+      end
     end
   end
 end

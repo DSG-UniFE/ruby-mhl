@@ -22,6 +22,13 @@ module MHL
       @exit_condition   = opts[:exit_condition]
       @start_population = opts[:genotype_space_conf][:start_population]
 
+      # number of best individuals copied unchanged into the next generation
+      # (default 0, i.e., no elitism, which was the original behavior)
+      @elitism = opts[:elitism].to_i
+      unless @elitism >= 0 and @elitism < @population_size and @elitism.even?
+        raise ArgumentError, 'Elitism must be a non-negative even number lower than the population size!'
+      end
+
       @controller = opts[:controller]
 
       case opts[:logger]
@@ -89,6 +96,19 @@ module MHL
 
     end
 
+    # probability that each gene is mutated (only for integer genotypes; see
+    # IntegerVectorGenotypeSpace)
+    def mutation_rate
+      @genotype_space.respond_to?(:mutation_rate) ? @genotype_space.mutation_rate : nil
+    end
+
+    def mutation_rate=(rate)
+      unless @genotype_space.respond_to?(:mutation_rate=)
+        raise ArgumentError, 'Mutation rate is supported only for integer genotypes'
+      end
+      @genotype_space.mutation_rate = rate
+    end
+
     def mutation_probability=(new_mp)
       unless new_mp > 0.0 and new_mp < 1.0
         raise ArgumentError, 'Mutation probability needs to be > 0 and < 1'
@@ -112,8 +132,13 @@ module MHL
           { genotype: @genotype_space.get_random }
         end
       else
-        population = @start_population.map do |x|
-          { genotype: x }
+        # the start population can be partial (e.g., a few solutions found
+        # in a previous run): fill it up with random individuals
+        population = @start_population.first(@population_size).map do |x|
+          { genotype: x.dup }
+        end
+        while population.size < @population_size
+          population << { genotype: @genotype_space.get_random }
         end
       end
 
@@ -196,11 +221,13 @@ module MHL
         # TODO: disable this check in non-debugging mode
         raise ArgumentError, 'Population size error!' if population_size != @population_size
 
-        # prepare children
-        children = []
+        # prepare children, starting from the elite (if any)
+        children = population.max_by(@elitism) {|x| x[:fitness] }.map do |x|
+          { genotype: x[:genotype].dup }
+        end
 
         # select members to reproduce through binary tournament
-        selected = Array.new(@population_size) { |i| binary_tournament(population) }
+        selected = Array.new(@population_size - @elitism) { |i| binary_tournament(population) }
         selected.shuffle!
 
         # reproduction
