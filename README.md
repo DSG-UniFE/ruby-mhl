@@ -62,6 +62,13 @@ solver = MHL::QuantumPSOSolver.new(constraints: { min: [-10, -10], max: [10, 10]
 `MHL::Dynamic::DynamicSolver` passes its `random:` generator to the solvers
 it runs, so it is reproducible as well.
 
+The single-objective solvers maximize the target function, and `solve`
+returns a hash with the best position found (`position:`) and its value
+(`fitness:`). The same hash is passed to the exit condition, with the
+iteration number. For compatibility with previous versions, the GA result
+also has `genotype:` (the same as `position:`), and the PSO solvers results
+also have `height:` (the same as `fitness:`).
+
 
 ## Installation
 

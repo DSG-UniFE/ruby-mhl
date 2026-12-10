@@ -26,6 +26,8 @@
 
 ### Fixed
 
+- `GeneticAlgorithmSolver` failed without a logger unless `quiet: true` was
+  given.
 - `GreyWolfSolver` could select the same wolf as alpha, beta and delta when
   several wolves had the same fitness. The three leaders are now always
   distinct.
@@ -55,6 +57,10 @@
   seeding its own runs) no longer affects them (it affected the parts using
   `Kernel#rand`, such as the tournament selection of the GA and the Grey Wolf
   solver).
+- All the single-objective solvers return (and pass to the exit condition) a
+  hash with `position:` and `fitness:`. The GA result keeps `genotype:`, and
+  the PSO, QPSO and multi-swarm QPSO results keep `height:`, with the same
+  values.
 - The logger options (`logger:`, `log_level:` and `quiet:`) are handled by
   one module, `MHL::Logging`, shared by all the solvers, instead of a copy of
   the same code in each one.

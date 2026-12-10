@@ -88,7 +88,9 @@ describe 'single-objective solvers with a seed' do
       func = ->(x) { srand(1); base.call(x) }
     end
     result = solver.solve(func, params)
-    result = result.merge(genotype: result[:genotype].to_s) if name == 'GA (bitstring)'
+    if name == 'GA (bitstring)'
+      result = result.merge(genotype: result[:genotype].to_s, position: result[:position].to_s)
+    end
     history = solver.respond_to?(:best_positions) ? solver.best_positions : nil
     [result, history].inspect
   end

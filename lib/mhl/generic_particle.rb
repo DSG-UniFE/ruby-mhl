@@ -26,7 +26,9 @@ module MHL
 
       # store a defensive copy of the position to avoid corruption if
       # @position is later mutated in-place
-      @attractor = { height: @height, position: @position.dup }
+      # (fitness: is the same as height:, for a result format common to all
+      # the single-objective solvers)
+      @attractor = { height: @height, fitness: @height, position: @position.dup }
     end
   end
 end
