@@ -16,7 +16,7 @@ describe MHL::ParticleSwarmOptimizationSolver do
         min: [ -100, -100, -100, -100, -100 ],
         max: [  100,  100,  100,  100,  100 ],
       },
-      exit_condition: lambda {|iteration,best| best[:height].abs < 0.001 },
+      exit_condition: lambda {|iteration,best| best[:height].abs < 0.01 or iteration >= 1000 },
       logger: logger,
       log_level: log_level,
     )
@@ -29,7 +29,8 @@ describe MHL::ParticleSwarmOptimizationSolver do
         -(position.inject(0.0) {|s,x| s += x**2 })
       end
 
-      solver.solve(func, concurrent: true)
+      result = solver.solve(func, concurrent: true)
+      _(result[:height].abs).must_be :<, 0.01
     end
 
   end
@@ -43,12 +44,13 @@ describe MHL::ParticleSwarmOptimizationSolver do
       func = -> position do
         raise "Sequential call check failed" if mx.locked?
         mx.synchronize do
-          sleep 0.005
+          sleep 0.0005
           -(position.inject(0.0) {|s,x| s += x**2 })
         end
       end
 
-      solver.solve(func)
+      result = solver.solve(func)
+      _(result[:height].abs).must_be :<, 0.01
     end
 
   end

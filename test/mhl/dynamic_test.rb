@@ -138,4 +138,32 @@ describe MHL::Dynamic do
       end
     end
   end
+
+  it 'should decrease alpha linearly and then keep it constant' do
+    schedule = MHL::Dynamic::AlphaSchedule.new(alpha_start: 1.0, alpha_end: 0.5, iterations: 5)
+    _(schedule.call(1)).must_be_close_to 1.0
+    _(schedule.call(3)).must_be_close_to 0.8
+    _(schedule.call(6)).must_be_close_to 0.5
+    _(schedule.call(100)).must_be_close_to 0.5
+    assert_raises(ArgumentError) { MHL::Dynamic::AlphaSchedule.new(alpha_start: 2.0) }
+    assert_raises(ArgumentError) { MHL::Dynamic::AlphaSchedule.new(iterations: 0) }
+  end
+
+  it 'should decrease the mutation rate and then hand over to the follow-up controller' do
+    solver = Struct.new(:mutation_rate, :mutation_probability).new(0.5, 0.5)
+    handed_over = 0
+    controller = MHL::Dynamic::HypermutationController.new(
+      rate_start: 0.5, rate_end: 0.1, generations: 4,
+      probability_start: 0.2, probability_end: 0.6,
+      then_controller: ->(_solver, _best) { handed_over += 1 })
+    _(controller.initial_rate).must_equal 0.5
+    rates = Array.new(4) { controller.call(solver, nil); solver.mutation_rate }
+    _(rates[0]).must_be_close_to 0.4
+    _(rates[3]).must_be_close_to 0.1
+    _(solver.mutation_probability).must_be_close_to 0.6
+    _(handed_over).must_equal 0
+    2.times { controller.call(solver, nil) }
+    _(handed_over).must_equal 2
+    _(solver.mutation_rate).must_be_close_to 0.1
+  end
 end

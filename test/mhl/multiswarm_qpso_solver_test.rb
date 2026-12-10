@@ -43,7 +43,7 @@ describe MHL::MultiSwarmQPSOSolver do
         raise 'Sequential call check failed' if mx.locked?
 
         mx.synchronize do
-          sleep 0.005
+          sleep 0.0005
           -(position.inject(0.0) { |s, x| s += x**2 })
         end
       end
@@ -51,6 +51,7 @@ describe MHL::MultiSwarmQPSOSolver do
       result = solver.solve(sequential_func)
       assert result, 'Solver should return a result'
       assert result[:height], 'Result should have a height'
+      assert_operator result[:height], :>=, -0.001
     end
 
     it 'should converge to the optimum of a negative sphere function' do

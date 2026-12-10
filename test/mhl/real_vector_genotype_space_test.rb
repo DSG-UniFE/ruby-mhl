@@ -47,11 +47,11 @@ describe MHL::RealVectorGenotypeSpace do
         logger
       )
       genotype = is.get_random
-      genotype.size.must_equal 2
-      genotype[0].must_be :>=, x1
-      genotype[0].must_be :<=, x2
-      genotype[1].must_be :>=, y1
-      genotype[1].must_be :<=, y2
+      _(genotype.size).must_equal 2
+      _(genotype[0]).must_be :>=, x1
+      _(genotype[0]).must_be :<=, x2
+      _(genotype[1]).must_be :>=, y1
+      _(genotype[1]).must_be :<=, y2
     end
 
     it 'should enforce constraints on reproduction' do
@@ -75,10 +75,10 @@ describe MHL::RealVectorGenotypeSpace do
         ERV::RandomVariable.new(distribution: :uniform,
                                 args: { min_value: -0.25, max_value:  1.25 })
       )
-      a[:genotype][0].must_be :>=, x1
-      a[:genotype][0].must_be :<=, x2
-      b[:genotype][1].must_be :>=, y1
-      b[:genotype][1].must_be :<=, y2
+      _(a[:genotype][0]).must_be :>=, x1
+      _(a[:genotype][0]).must_be :<=, x2
+      _(b[:genotype][1]).must_be :>=, y1
+      _(b[:genotype][1]).must_be :<=, y2
     end
   end
 
