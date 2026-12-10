@@ -56,6 +56,8 @@ module MHL
 
       setup_logger(opts)
 
+      @fitness_history = []
+
       # perform genotype space-specific configuration
       case opts[:genotype_space_type]
       when :integer
@@ -119,7 +121,14 @@ module MHL
       @genotype_space.mutation_rate = rate
     end
 
+    # mutation probability (only for integer genotypes): the parameter of the
+    # geometric distribution of the mutations, whose mean is
+    # 1 / mutation_probability (so, the higher the probability, the smaller
+    # the mutations)
     def mutation_probability=(new_mp)
+      unless @genotype_space.is_a?(IntegerVectorGenotypeSpace)
+        raise ArgumentError, 'Mutation probability is supported only for integer genotypes'
+      end
       unless new_mp > 0.0 and new_mp < 1.0
         raise ArgumentError, 'Mutation probability needs to be > 0 and < 1'
       end

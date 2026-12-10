@@ -19,6 +19,13 @@ module MHL
     end
 
     def call(solver, best)
+      # only the GA with integer genotypes has a mutation probability (the
+      # parameter of the geometric distribution of its mutations)
+      if solver.mutation_probability.nil?
+        raise ArgumentError, "#{self.class.name.split('::').last} works only with " \
+                             'integer genotypes (it adapts mutation_probability)'
+      end
+
       @history << best
 
       if @history.size > @generations

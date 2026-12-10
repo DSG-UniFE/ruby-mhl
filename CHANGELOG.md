@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `RechenbergController` and `HyperMutationPlusRechenbergController` failed
+  with a `NoMethodError` with real and bitstring GAs, which have no mutation
+  probability (only the integer GA has one). They now raise an
+  `ArgumentError` explaining that they work only with integer genotypes, and
+  `GeneticAlgorithmSolver#mutation_probability=` rejects non-integer
+  genotypes (it silently replaced their mutation random variable with a
+  geometric one).
+
 ## 0.5.0 (2026-12-10)
 
 ### Added
