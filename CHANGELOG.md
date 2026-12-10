@@ -26,6 +26,14 @@
 
 ### Fixed
 
+- `GreyWolfSolver` could select the same wolf as alpha, beta and delta when
+  several wolves had the same fitness. The three leaders are now always
+  distinct.
+- `GreyWolfSolver` looped forever without an exit condition: it now stops
+  after `iterations:`. It also failed without constraints (it created scalar
+  positions and clipped them to missing bounds), and its coefficient `a` became
+  negative when the exit condition let the search go on past `iterations:`.
+- `GreyWolfSolver#best_positions` was not reset between runs.
 - The mutation and recombination random variables of the GA always used the
   same fixed seed (the default of the erv gem), so they produced the same
   sequence of values in every run.
@@ -34,6 +42,13 @@
 
 ### Changed
 
+- **Breaking:** `GreyWolfSolver` now maximizes the target function, like the
+  other single-objective solvers (it minimized it). To keep the previous
+  behavior, negate the target function and the returned fitness.
+- `GreyWolfSolver` takes the number of dimensions from the constraints when
+  `dimensions:` is not given, and requires a population of at least 4 wolves.
+  `initialize_poupulation` is now `initialize_population` (the old name is
+  kept as an alias).
 - Without a seed, the single-objective solvers use a new `Random` generator
   instead of `SecureRandom` and `Kernel#rand`. Since they no longer use Ruby's
   global generator, a target function calling `srand` (e.g., a simulator

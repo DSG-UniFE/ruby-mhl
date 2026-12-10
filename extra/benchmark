@@ -211,13 +211,8 @@ SOLVERS = [
   {
     name: 'GWO',
     factory: method(:make_gwo),
-    # GWO minimizes, so we negate the function to adapt it to the maximization
-    # interface used by the other solvers, and negate the result back.
-    solve: ->(solver, func) {
-      minimization_func = ->(pos) { -func.call(pos) }
-      solver.solve(minimization_func)
-    },
-    extract: ->(result) { -result[:fitness] },
+    solve: ->(solver, func) { solver.solve(func) },
+    extract: ->(result) { result[:fitness] },
   },
 ].freeze
 

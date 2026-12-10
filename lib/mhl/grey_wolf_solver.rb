@@ -8,6 +8,10 @@ require 'mhl/genetic_operators_utils'
 # that is inspired by the social hierarchy and hunting behavior of grey wolves.
 # Seyedali Mirjalili, Seyed Mohammad Mirjalili, Andrew Lewis, Grey Wolf Optimizer,
 # Advances in Engineering Software, Volume 69, March 2014, Pages 46-61.
+#
+# Like the other single-objective solvers of ruby-mhl, it maximizes the target
+# function: the alpha, beta and delta wolves are the three wolves with the
+# highest fitness. (Before version 0.5.0 it minimized it.)
 
 
 module MHL
@@ -22,23 +26,36 @@ module MHL
         raise ArgumentError, 'Even population size required!'
       end
 
-      @exit_condition   = opts[:exit_condition]
-      # extract from the exit condition the number of iterations
-      @max_iterations = opts[:iterations] || 100
+      # the alpha, beta and delta wolves must be distinct
+      unless @population_size >= 4
+        raise ArgumentError, 'Population size must be at least 4!'
+      end
+
+      # iterations: the number of iterations over which the coefficient a
+      # decreases from 2 to 0 (default 100). Without an exit condition, the
+      # search stops after these iterations.
+      @max_iterations = (opts[:iterations] || 100).to_i
+      unless @max_iterations > 0
+        raise ArgumentError, 'Number of iterations must be positive!'
+      end
+      @exit_condition = opts[:exit_condition] ||
+                        ->(iter, _best) { iter >= @max_iterations }
       @start_population = opts[:start_population]
-      # Initialize constraints
+      # constraints: { min: [...], max: [...] }, the bounds of the search space
+      # (without them, wolves start in [0, 1] along each dimension and are not
+      # bounded)
       @constraints = opts[:constraints]
       # seed: (an integer) or random: (a Random instance) makes the search
       # reproducible: every random choice of the solver comes from this
       # generator. Without them, a new generator is used (not Ruby's global one,
       # so that a target function calling srand does not affect the search).
       @random = GeneticOperatorsUtils.random_from_options(opts) || Random.new
-      @dimensions = opts[:dimensions]
+      @dimensions = opts[:dimensions] || @constraints&.dig(:min)&.size ||
+                    @start_population&.first&.size
+      raise ArgumentError, 'Number of dimensions required!' unless @dimensions
       @best_positions = []
       @evaluations = 0
 
-      # A constraint is an array of two elements: [min, max]
-      # @constraints is an array of constraints for each dimension of the search space 
       case opts[:logger]
       when :stdout
         @logger = Logger.new(STDOUT)
@@ -56,27 +73,23 @@ module MHL
 
     end
 
-    def initialize_poupulation
-      # Initialize the population according to the constraints 
-      population = []
-      
-      if @constraints
-        @population_size.times do
-          min = @constraints[:min]
-          max = @constraints[:max]
-          population << min.zip(max).map do |min_i, max_i|
+    def initialize_population
+      # Initialize the population according to the constraints
+      Array.new(@population_size) do
+        if @constraints
+          @constraints[:min].zip(@constraints[:max]).map do |min_i, max_i|
             min_i + @random.rand * (max_i - min_i)
           end
-        end
-      else
-        # no constraints are given here, therefore we assume that wolves 
-        # are going to be initialized in the range [0, 1]
-        @population_size.times do
-          population << @random.rand
+        else
+          # no constraints are given here, therefore we assume that wolves
+          # are going to be initialized in the range [0, 1]
+          Array.new(@dimensions) { @random.rand }
         end
       end
-      population
     end
+
+    # misspelled name of initialize_population, kept for compatibility
+    alias initialize_poupulation initialize_population
 
     # Implements the GWO algorithm and solve
     #
@@ -89,14 +102,16 @@ module MHL
       @logger&.info('Starting GWO algorithm...') unless @quiet
 
       # Initialize the positions of the wolves
-      positions = @start_population || initialize_poupulation 
+      positions = @start_population || initialize_population
 
       # Initialize the fitness of the wolves
       fitness = evaluate(positions, func, params)
       
-      iter_best = fitness.min
+      @best_positions = []
 
-      best_positions << iter_best
+      iter_best = fitness.max
+
+      @best_positions << iter_best
 
       iter = 0
       # overall_best to keep track of the best fitness value and the corresponding position
@@ -110,9 +125,9 @@ module MHL
         # Update the fitness of the wolves
         fitness = evaluate(positions, func, params)
 
-        iter_best = fitness.min
+        iter_best = fitness.max
 
-        if iter_best < overall_best[:fitness]
+        if iter_best > overall_best[:fitness]
           overall_best = {fitness: iter_best, position: positions[fitness.index(iter_best)]}
         end
 
@@ -120,7 +135,7 @@ module MHL
         @best_positions << overall_best[:fitness]
         @logger&.debug("Best fitness: #{iter_best}") unless @quiet
 
-      end while @exit_condition.nil? || !@exit_condition.call(iter, overall_best)
+      end until @exit_condition.call(iter, overall_best)
 
       overall_best
     end
@@ -132,30 +147,27 @@ module MHL
       beta = positions[beta]
       delta = positions[delta]
 
-      #warn "alpha: #{alpha}, beta: #{beta}, delta: #{delta}"
+      # a is decreased during the iterations from 2 to 0, as in the grey wolf
+      # paper (and stays at 0 if the search goes on after @max_iterations)
+      a = [2 - iteration * (2.0 / @max_iterations), 0.0].max
 
       positions.map do |pos|
         new_positions = []
-        # a is decreased during the iterations from 2 to 0
-        # as in the grey wolf paper
-        a = 2 - iteration * (2.0 / @max_iterations)
         @dimensions.times do |i|
           a1, c1 =  a * (2 * @random.rand - 1), 2 * @random.rand
           d_alpha = (c1 * alpha[i] - pos[i]).abs
-          #warn "d_alpha: #{d_alpha}"
           x1 = alpha[i] - a1 * d_alpha
 
           a2, c2 = a * (2 * @random.rand - 1), 2 * @random.rand
           d_beta = (c2 * beta[i] - pos[i]).abs
-          #warn "d_beta: #{d_beta}"
           x2 = beta[i] - a2 * d_beta
 
           a3, c3 = a * (2 * @random.rand - 1), 2 * @random.rand
           d_delta = (c3 * delta[i] - pos[i]).abs
-          #warn "d_delta: #{d_delta}"
           x3 = delta[i] - a3 * d_delta
           new_positions[i] = (x1 + x2 + x3) / 3.0
-          # clip the new position to the boundary of the search space 
+          # clip the new position to the boundary of the search space
+          next unless @constraints
           lb = @constraints[:min][i]
           ub = @constraints[:max][i]
           new_positions[i] = ub if new_positions[i] > ub
@@ -165,11 +177,11 @@ module MHL
       end
     end
 
+    # returns the indices of the alpha, beta and delta wolves: the three
+    # distinct wolves with the highest fitness (with equal fitness values, the
+    # first ones in the population)
     def find_alpha_beta_delta(fitness)
-      alpha = fitness.index(fitness.min)
-      beta = fitness.index(fitness.reject.with_index { |_, i| i == alpha }.min)
-      delta = fitness.index(fitness.reject.with_index { |_, i| i == alpha || i == beta }.min)
-      [alpha, beta, delta]
+      fitness.each_index.sort_by { |i| [-fitness[i], i] }.first(3)
     end
 
     def distance(pos1, pos2)

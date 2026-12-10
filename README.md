@@ -253,6 +253,40 @@ either as a number or as a callable object receiving the iteration number
 iterations: 100)` for a linearly decreasing alpha).
 
 
+## Grey Wolf Optimizer (GWO)
+
+The Grey Wolf Optimizer [MIRJALILI14] mimics the leadership hierarchy and
+hunting behavior of grey wolves. At each iteration, the three wolves with the
+highest fitness (alpha, beta and delta) lead the hunt: every wolf moves to
+the mean of three positions, each one estimated from one of the leaders. A
+coefficient decreasing linearly from 2 to 0 over the `iterations:` makes the
+pack shift from exploration to exploitation.
+
+Like the other single-objective solvers, `MHL::GreyWolfSolver` maximizes the
+target function (before version 0.5.0, it minimized it).
+
+#### Example: Solving the parabola function with GWO
+
+```ruby
+require 'mhl'
+
+solver = MHL::GreyWolfSolver.new(
+  population_size: 30,
+  iterations: 200, # without an exit condition, the search stops here
+  constraints: {
+    min: [ -100, -100 ],
+    max: [  100,  100 ],
+  },
+)
+best = solver.solve(Proc.new{|x| -(x[0] ** 2 + x[1] ** 2) })
+best[:position] # => close to [0, 0]
+```
+
+The number of dimensions is taken from the constraints (or given with
+`dimensions:`); without constraints, the wolves start in [0, 1] along each
+dimension and are not bounded.
+
+
 ## Dynamic optimization
 
 The `MHL::Dynamic` module helps solving sequences of related problems over
@@ -515,6 +549,10 @@ Computation (CEC 99), Vol. 3, pp. 1875-1882, 1999.
 
 [MORRISON04] R. W. Morrison, "Designing Evolutionary Algorithms for Dynamic
 Environments", Natural Computing Series, Springer, 2004.
+
+[MIRJALILI14] S. Mirjalili, S. M. Mirjalili, A. Lewis, "Grey Wolf Optimizer",
+Advances in Engineering Software, Vol. 69, pp. 46-61, March 2014,
+DOI: 10.1016/j.advengsoft.2013.12.007
 
 [NGUYEN12] T. T. Nguyen, S. Yang, J. Branke, "Evolutionary dynamic
 optimization: A survey of the state of the art", Swarm and Evolutionary
