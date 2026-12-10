@@ -4,6 +4,7 @@ require 'securerandom'
 
 require 'mhl/qpso_swarm'
 require 'mhl/evaluation'
+require 'mhl/genetic_operators_utils'
 
 module MHL
   # This solver implements the QPSO Type 2 algorithm.
@@ -20,6 +21,12 @@ module MHL
 
     def initialize(opts = {})
       @swarm_size = (opts[:swarm_size] || DEFAULT_SWARM_SIZE).to_i
+
+      # seed: (an integer) or random: (a Random instance) makes the search
+      # reproducible: every random choice of the solver comes from this
+      # generator. Without them, a new generator is used (not Ruby's global one,
+      # so that a target function calling srand does not affect the search).
+      @random = GeneticOperatorsUtils.random_from_options(opts) || Random.new
 
       @constraints = opts[:constraints]
 
@@ -81,7 +88,7 @@ module MHL
 
       swarm = QPSOSwarm.new(size: @swarm_size, initial_positions: init_pos,
                             alpha: @alpha, constraints: @constraints,
-                            logger: @logger)
+                            logger: @logger, random: @random)
 
       # initialize variables
       iter = 0
@@ -134,7 +141,7 @@ module MHL
         @random_position_func.call
       elsif @constraints
         @constraints[:min].zip(@constraints[:max]).map do |min_i, max_i|
-          min_i + SecureRandom.random_number * (max_i - min_i)
+          min_i + @random.rand * (max_i - min_i)
         end
       else
         raise ArgumentError, 'Not enough information to initialize particle positions!'

@@ -2,6 +2,7 @@ require 'erv'
 require 'logger'
 require 'concurrent'
 require 'mhl/evaluation'
+require 'mhl/genetic_operators_utils'
 
 # Grey Wolf Optimizer (GWO) is a population-based optimization algorithm
 # that is inspired by the social hierarchy and hunting behavior of grey wolves.
@@ -27,6 +28,11 @@ module MHL
       @start_population = opts[:start_population]
       # Initialize constraints
       @constraints = opts[:constraints]
+      # seed: (an integer) or random: (a Random instance) makes the search
+      # reproducible: every random choice of the solver comes from this
+      # generator. Without them, a new generator is used (not Ruby's global one,
+      # so that a target function calling srand does not affect the search).
+      @random = GeneticOperatorsUtils.random_from_options(opts) || Random.new
       @dimensions = opts[:dimensions]
       @best_positions = []
       @evaluations = 0
@@ -59,14 +65,14 @@ module MHL
           min = @constraints[:min]
           max = @constraints[:max]
           population << min.zip(max).map do |min_i, max_i|
-            min_i + rand * (max_i - min_i)
+            min_i + @random.rand * (max_i - min_i)
           end
         end
       else
         # no constraints are given here, therefore we assume that wolves 
         # are going to be initialized in the range [0, 1]
         @population_size.times do
-          population << rand
+          population << @random.rand
         end
       end
       population
@@ -134,17 +140,17 @@ module MHL
         # as in the grey wolf paper
         a = 2 - iteration * (2.0 / @max_iterations)
         @dimensions.times do |i|
-          a1, c1 =  a * (2 * rand - 1), 2 * rand
+          a1, c1 =  a * (2 * @random.rand - 1), 2 * @random.rand
           d_alpha = (c1 * alpha[i] - pos[i]).abs
           #warn "d_alpha: #{d_alpha}"
           x1 = alpha[i] - a1 * d_alpha
 
-          a2, c2 = a * (2 * rand - 1), 2 * rand
+          a2, c2 = a * (2 * @random.rand - 1), 2 * @random.rand
           d_beta = (c2 * beta[i] - pos[i]).abs
           #warn "d_beta: #{d_beta}"
           x2 = beta[i] - a2 * d_beta
 
-          a3, c3 = a * (2 * rand - 1), 2 * rand
+          a3, c3 = a * (2 * @random.rand - 1), 2 * @random.rand
           d_delta = (c3 * delta[i] - pos[i]).abs
           #warn "d_delta: #{d_delta}"
           x3 = delta[i] - a3 * d_delta

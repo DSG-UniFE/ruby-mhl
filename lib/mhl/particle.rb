@@ -1,11 +1,9 @@
-require 'securerandom'
-
 require 'mhl/generic_particle'
 
 module MHL
   class Particle < GenericParticle
-    def initialize(initial_position, initial_velocity)
-      super(initial_position)
+    def initialize(initial_position, initial_velocity, random: Random.new)
+      super(initial_position, random: random)
       @velocity = initial_velocity
     end
 
@@ -31,10 +29,10 @@ module MHL
           (v_j +
           # "memory" component (linear attraction towards the best position
           # that this particle encountered so far)
-          c1 * SecureRandom.random_number * (p_j - x_j) +
+          c1 * @random.rand * (p_j - x_j) +
           # "social" component (linear attraction towards the best position
           # that the entire swarm encountered so far)
-          c2 * SecureRandom.random_number * (g_j - x_j))
+          c2 * @random.rand * (g_j - x_j))
       end
 
       # update position

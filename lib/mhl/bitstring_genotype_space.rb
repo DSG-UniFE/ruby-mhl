@@ -12,6 +12,10 @@ module MHL
         raise ArgumentError, 'Must have positive integer bitstring_length'
       end
 
+      # generator of the random numbers (a Random instance; by default, a new
+      # generator, so that a target function calling srand does not affect it)
+      @random = opts[:random] || Random.new
+
       @random_func = opts[:random_func] || default_random_func(opts[:random_one_to_zero_ratio] || 1.0)
     end
 
@@ -59,9 +63,12 @@ module MHL
           raise 'Error! Different bit string sizes!'
         end
 
-        if recombination_rv.next < @recombination_threshold
+        # crossover needs at least 2 bits
+        if recombination_rv.next < @recombination_threshold and bitstring1.length >= 2
           size     = bitstring1.length
-          point    = 1 + rand(size - 2)
+          # crossover point in 1..size-1 (the bits below it come from one
+          # parent, the others from the other one)
+          point    = 1 + @random.rand(size - 1)
           hi_mask  = bitstring1.mask(point, BitString::LOW_END) # lowest point bits
           low_mask = bitstring1.mask(size - point, BitString::HIGH_END) # highest size-point bits
           new_b1   = (bitstring1 & hi_mask) | (bitstring2 & low_mask)
@@ -75,7 +82,7 @@ module MHL
         random_percentage_of_ones = one_to_zero_ratio / (1.0 + one_to_zero_ratio)
         lambda do
           str = (0...@bitstring_length).inject("") do |s,i|
-            s << ((rand < random_percentage_of_ones) ? '1' : '0')
+            s << ((@random.rand < random_percentage_of_ones) ? '1' : '0')
           end
           BitString.new(str, @bitstring_length)
         end

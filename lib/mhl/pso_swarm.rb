@@ -6,10 +6,11 @@ module MHL
   class PSOSwarm < GenericSwarmBehavior
 
     def initialize(size:, initial_positions:, initial_velocities:, 
-                   c1: nil, c2: nil, chi: nil, constraints: nil, logger: nil)
+                   c1: nil, c2: nil, chi: nil, constraints: nil, logger: nil,
+                   random: Random.new)
       @size      = size
       @particles = Array.new(@size) do |index|
-        Particle.new(initial_positions[index], initial_velocities[index])
+        Particle.new(initial_positions[index], initial_velocities[index], random: random)
       end
 
       @iteration = 1

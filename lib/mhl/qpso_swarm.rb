@@ -7,10 +7,11 @@ module MHL
 
     attr_reader :particles
     
-    def initialize(size:, initial_positions:, alpha: nil, constraints: nil, logger: nil)
+    def initialize(size:, initial_positions:, alpha: nil, constraints: nil, logger: nil,
+                   random: Random.new)
       @size      = size
       @particles = Array.new(@size) do |index|
-        QuantumParticle.new(initial_positions[index])
+        QuantumParticle.new(initial_positions[index], random: random)
       end
 
       # find problem dimension

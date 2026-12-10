@@ -7,6 +7,10 @@ module MHL
     def initialize(opts, logger)
       @random_func = opts[:random_func]
 
+      # generator of the random numbers (a Random instance; by default, a new
+      # generator, so that a target function calling srand does not affect it)
+      @random = opts[:random] || Random.new
+
       @dimensions = opts[:dimensions].to_i
       unless @dimensions and @dimensions > 0
         raise ArgumentError, 'The number of dimensions must be a positive integer!'
@@ -35,9 +39,9 @@ module MHL
         @random_func.call
       else
         if @constraints
-          # NOTE: SecureRandom.random_number(n) would return integers when the
+          # NOTE: @random.rand(n) would return integers when the
           # constraints are integers, and a value in [0,1) when n is 0
-          @constraints.map{|x| x[:from] + SecureRandom.random_number * (x[:to] - x[:from]) }
+          @constraints.map{|x| x[:from] + @random.rand * (x[:to] - x[:from]) }
         else
           raise 'Automated random genotype generation when no constraints are provided is not implemented yet!'
         end
@@ -85,7 +89,7 @@ module MHL
 
           t_i = (parent[i] - min[i]) / range
 
-          if rand() >= t_i
+          if @random.rand >= t_i
             # sometimes the variation will be positive ...
             parent[i] += s * (max[i] - parent[i])
           else

@@ -10,8 +10,9 @@ module MHL
 
     def initialize(size:, initial_positions:, initial_velocities:,
                    charged_to_neutral_ratio: nil, alpha: nil, c1: nil, c2: nil,
-                   chi: nil, constraints: nil, logger: nil)
+                   chi: nil, constraints: nil, logger: nil, random: Random.new)
       @size = size
+      @random = random
 
       # retrieve ratio between charged (QPSO) and neutral (constrained PSO) particles
       ratio = (charged_to_neutral_ratio || DEFAULT_CHARGED_TO_NEUTRAL_RATIO).to_f
@@ -24,9 +25,9 @@ module MHL
       # first and charged (QPSO) particles later
       @particles = Array.new(@size) do |index|
         if index < @num_neutral_particles
-          Particle.new(initial_positions[index], initial_velocities[index])
+          Particle.new(initial_positions[index], initial_velocities[index], random: random)
         else
-          QuantumParticle.new(initial_positions[index])
+          QuantumParticle.new(initial_positions[index], random: random)
         end
       end
 
@@ -65,7 +66,7 @@ module MHL
     def convert_quantum
       new_particles = []
       @particles.each do |p|
-        new_particles << QuantumParticle.new(p.position)
+        new_particles << QuantumParticle.new(p.position, random: @random)
       end
       @particles = new_particles
     end

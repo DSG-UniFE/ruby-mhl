@@ -4,6 +4,7 @@ require 'securerandom'
 
 require 'mhl/charged_swarm'
 require 'mhl/evaluation'
+require 'mhl/genetic_operators_utils'
 
 module MHL
   # This solver implements the multiswarm QPSO algorithm, based on a number of
@@ -42,6 +43,12 @@ module MHL
 
       # store the maximum number of swarms as a fixed limit
       @max_swarms = @num_swarms
+
+      # seed: (an integer) or random: (a Random instance) makes the search
+      # reproducible: every random choice of the solver comes from this
+      # generator. Without them, a new generator is used (not Ruby's global one,
+      # so that a target function calling srand does not affect the search).
+      @random = GeneticOperatorsUtils.random_from_options(opts) || Random.new
 
       @constraints = opts[:constraints]
 
@@ -91,7 +98,7 @@ module MHL
 
         ChargedSwarm.new(size: @swarm_size, initial_positions: init_pos,
                          initial_velocities: init_vel,
-                         constraints: @constraints, logger: @logger)
+                         constraints: @constraints, logger: @logger, random: @random)
       end
 
       if @constraints
@@ -163,7 +170,7 @@ module MHL
             init_vel = generate_random_velocities(init_pos)
             new_swarm = ChargedSwarm.new(size: @swarm_size, initial_positions: init_pos,
                                          initial_velocities: init_vel,
-                                         constraints: @constraints, logger: @logger)
+                                         constraints: @constraints, logger: @logger, random: @random)
             evaluate_particles([new_swarm], func, params)
             new_swarm.update_attractor
             swarms << new_swarm
@@ -244,7 +251,7 @@ module MHL
           init_vel = generate_random_velocities(init_pos)
           [s, ChargedSwarm.new(size: @swarm_size, initial_positions: init_pos,
                                initial_velocities: init_vel,
-                               constraints: @constraints, logger: @logger)]
+                               constraints: @constraints, logger: @logger, random: @random)]
         end
         evaluate_particles(new_swarms.map(&:last), func, params)
         new_swarms.each do |s, new_swarm|
@@ -288,7 +295,7 @@ module MHL
           min = @constraints[:min]
           max = @constraints[:max]
           min.zip(max).map do |min_i, max_i|
-            min_i + SecureRandom.random_number * (max_i - min_i)
+            min_i + @random.rand * (max_i - min_i)
           end
         end
       else
@@ -311,7 +318,7 @@ module MHL
           p.zip(min, max).map do |p_i, min_i, max_i|
             min_vel = min_i - p_i
             max_vel = max_i - p_i
-            min_vel + SecureRandom.random_number * (max_vel - min_vel)
+            min_vel + @random.rand * (max_vel - min_vel)
           end
         end
       else

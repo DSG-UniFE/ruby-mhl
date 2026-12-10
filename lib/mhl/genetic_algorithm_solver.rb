@@ -6,6 +6,7 @@ require 'mhl/bitstring_genotype_space'
 require 'mhl/integer_vector_genotype_space'
 require 'mhl/real_vector_genotype_space'
 require 'mhl/evaluation'
+require 'mhl/genetic_operators_utils'
 
 
 module MHL
@@ -32,6 +33,15 @@ module MHL
 
       @controller = opts[:controller]
 
+      # seed: (an integer) or random: (a Random instance) makes the search
+      # reproducible: every random choice of the solver (including those of
+      # the genotype space and of the mutation and recombination random
+      # variables) comes from this generator. Without them, a new generator is
+      # used (not Ruby's global one, so that a target function calling srand
+      # does not affect the search).
+      @random = GeneticOperatorsUtils.random_from_options(opts) || Random.new
+      genotype_space_conf = opts[:genotype_space_conf].merge(random: @random)
+
       case opts[:logger]
       when :stdout
         @logger = Logger.new(STDOUT)
@@ -50,13 +60,13 @@ module MHL
       # perform genotype space-specific configuration
       case opts[:genotype_space_type]
       when :integer
-        @genotype_space = IntegerVectorGenotypeSpace.new(opts[:genotype_space_conf], @logger)
+        @genotype_space = IntegerVectorGenotypeSpace.new(genotype_space_conf, @logger)
 
         begin
           @mutation_probability = opts[:mutation_probability].to_f
           @mutation_rv = \
             ERV::RandomVariable.new(distribution: :geometric,
-                                    args: { probability_of_success: @mutation_probability })
+                                    args: { rng: @random, probability_of_success: @mutation_probability })
         rescue
           raise ArgumentError, 'Mutation probability configuration is wrong.'
         end
@@ -65,30 +75,30 @@ module MHL
           p_r = opts[:recombination_probability].to_f
           @recombination_rv = \
             ERV::RandomVariable.new(distribution: :uniform,
-                                    args: { min_value: -p_r, max_value: 1.0 + p_r })
+                                    args: { rng: @random, min_value: -p_r, max_value: 1.0 + p_r })
         rescue
           raise ArgumentError, 'Recombination probability configuration is wrong.'
         end
 
       when :real
-        @genotype_space = RealVectorGenotypeSpace.new(opts[:genotype_space_conf], @logger)
+        @genotype_space = RealVectorGenotypeSpace.new(genotype_space_conf, @logger)
 
         # we have no mutation probability related parameters
-        @mutation_rv = ERV::RandomVariable.new(distribution: :uniform, args: { max_value: 1.0 })
+        @mutation_rv = ERV::RandomVariable.new(distribution: :uniform, args: { rng: @random, max_value: 1.0 })
 
         begin
           p_r = opts[:recombination_probability].to_f
           @recombination_rv = \
             ERV::RandomVariable.new(distribution: :uniform,
-                                    args: { min_value: -p_r, max_value: 1.0 + p_r })
+                                    args: { rng: @random, min_value: -p_r, max_value: 1.0 + p_r })
         rescue
           raise ArgumentError, 'Recombination probability configuration is wrong.'
         end
 
       when :bitstring
-        @genotype_space   = BitstringGenotypeSpace.new(opts[:genotype_space_conf])
-        @recombination_rv = ERV::RandomVariable.new(distribution: :uniform, args: { max_value: 1.0 })
-        @mutation_rv      = ERV::RandomVariable.new(distribution: :uniform, args: { max_value: 1.0 })
+        @genotype_space   = BitstringGenotypeSpace.new(genotype_space_conf)
+        @recombination_rv = ERV::RandomVariable.new(distribution: :uniform, args: { rng: @random, max_value: 1.0 })
+        @mutation_rv      = ERV::RandomVariable.new(distribution: :uniform, args: { rng: @random, max_value: 1.0 })
       else
         raise ArgumentError, 'Only integer and bitstring genotype representations are supported!'
       end
@@ -118,7 +128,7 @@ module MHL
       @mutation_probability = new_mp
       @mutation_rv = \
         ERV::RandomVariable.new(distribution: :geometric,
-                                args: { :probability_of_success => @mutation_probability })
+                                args: { rng: @random, :probability_of_success => @mutation_probability })
     end
 
     # This is the method that solves the optimization problem
@@ -210,7 +220,7 @@ module MHL
 
         # select members to reproduce through binary tournament
         selected = Array.new(@population_size - @elitism) { |i| binary_tournament(population) }
-        selected.shuffle!
+        selected.shuffle!(random: @random)
 
         # reproduction
         selected.each_slice(2) do |p1, p2|
@@ -231,8 +241,8 @@ module MHL
       # This method implements binary tournament selection, which is probably
       # the most popular selection method for genetic algorithms
       def binary_tournament(population)
-        i = rand(population.size)
-        j = rand(population.size - 1)
+        i = @random.rand(population.size)
+        j = @random.rand(population.size - 1)
         j += 1 if j >= i
 
         select_fittest(population[i], population[j])

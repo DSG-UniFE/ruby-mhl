@@ -3,6 +3,7 @@ require 'logger'
 
 require 'mhl/pso_swarm'
 require 'mhl/evaluation'
+require 'mhl/genetic_operators_utils'
 
 module MHL
   # This solver implements the "canonical" variant of PSO called Constrained
@@ -16,6 +17,12 @@ module MHL
 
     def initialize(opts = {})
       @swarm_size = (opts[:swarm_size] || DEFAULT_SWARM_SIZE).to_i
+
+      # seed: (an integer) or random: (a Random instance) makes the search
+      # reproducible: every random choice of the solver comes from this
+      # generator. Without them, a new generator is used (not Ruby's global one,
+      # so that a target function calling srand does not affect the search).
+      @random = GeneticOperatorsUtils.random_from_options(opts) || Random.new
 
       @constraints = opts[:constraints]
       @evaluations = 0
@@ -66,7 +73,7 @@ module MHL
                      max = @constraints[:max]
                      # randomization is independent along each dimension
                      min.zip(max).map do |min_i, max_i|
-                       min_i + SecureRandom.random_number * (max_i - min_i)
+                       min_i + @random.rand * (max_i - min_i)
                      end
                    end
                  else
@@ -91,7 +98,7 @@ module MHL
                      p.zip(min, max).map do |p_i, min_i, max_i|
                        min_vel = min_i - p_i
                        max_vel = max_i - p_i
-                       min_vel + SecureRandom.random_number * (max_vel - min_vel)
+                       min_vel + @random.rand * (max_vel - min_vel)
                      end
                    end
                  else
@@ -101,7 +108,7 @@ module MHL
       # setup particles
       swarm = PSOSwarm.new(size: @swarm_size, initial_positions: init_pos,
                            initial_velocities: init_vel,
-                           constraints: @constraints, logger: @logger)
+                           constraints: @constraints, logger: @logger, random: @random)
 
       # initialize variables
       iter = 0

@@ -195,6 +195,7 @@ module MHL
               start_population: seeds.empty? ? nil : seeds,
             },
             exit_condition: ->(gen, _best) { gen >= iterations },
+            random: @random,
             quiet: true,
           )
           best = solver.solve(func, params)
@@ -217,6 +218,7 @@ module MHL
             random_position_func: -> { @problem.to_position(@problem.random_vector(random: @random)).map {|x| x - 0.5 + @random.rand } },
             start_positions: seeds.empty? ? nil : seeds.map {|s| @problem.to_position(s) },
             exit_condition: ->(iter, _best) { iter >= iterations },
+            random: @random,
             quiet: true,
           )
           best = solver.solve(->(pos) { func.call(@problem.from_position(pos)) }, params)

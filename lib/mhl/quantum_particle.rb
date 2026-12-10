@@ -1,5 +1,3 @@
-require 'securerandom'
-
 require 'mhl/generic_particle'
 
 
@@ -14,7 +12,7 @@ module MHL
       dimension = @position.size
 
       # phi represents the \phi_{i,n} parameter in [SUN11], formula 4.83
-      phi = Array.new(dimension) { SecureRandom.random_number }
+      phi = Array.new(dimension) { @random.rand }
 
       # p_i represents the p_{i,n} parameter in [SUN11], formulae 4.82 and 4.83
       p_i = phi.zip(@attractor[:position], swarm_attractor[:position]).map do |phi_j,p_j,g_j|
@@ -25,11 +23,11 @@ module MHL
       # See [SUN11], formula 4.82
       delta = @position.zip(mean_best).map do |x_n,c_n| 
         # \alpha * | X_{i,n} - C_n | * log(\frac{1}{u_{i,n+1}})
-        alpha * (x_n - c_n).abs * Math.log(1.0 / SecureRandom.random_number)
+        alpha * (x_n - c_n).abs * Math.log(1.0 / @random.rand)
       end
 
       # update position
-      if SecureRandom.random_number < 0.5
+      if @random.rand < 0.5
         @position = p_i.zip(delta).map {|p_in,delta_n| p_in + delta_n }
       else
         @position = p_i.zip(delta).map {|p_in,delta_n| p_in - delta_n }

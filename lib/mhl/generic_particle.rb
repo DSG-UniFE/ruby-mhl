@@ -2,9 +2,12 @@ module MHL
   class GenericParticle
     attr_reader :attractor, :position
 
-    def initialize(initial_position)
+    # random: the generator of the random numbers used to move the particle
+    # (a Random instance)
+    def initialize(initial_position, random: Random.new)
       @position  = initial_position
       @attractor = nil
+      @random    = random
     end
 
     def evaluate(func)

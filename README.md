@@ -12,7 +12,8 @@ Particle Swarm Optimization (constrained PSO, quantum-inspired PSO, and a
 multi-swarm version of quantum-inspired PSO), extended with adaptation 
 mechanisms to provide support for dynamic optimization problems. For
 multi-objective problems, ruby-mhl provides NSGA-II, MOEA/D and a random
-search baseline, all of which can be seeded for reproducible runs.
+search baseline. All the solvers can be seeded for reproducible runs (see
+below).
 
 ruby-mhl was designed for _heavy duty_ target functions, whose evaluation
 typically involves one or more long simulation runs, possibly defined on very
@@ -43,6 +44,23 @@ again by `solve` (as `MHL::ParallelEvaluation::ChildError`). The solvers count
 the evaluations of the target function in their `evaluations` attribute, and
 `MHL::Dynamic::DynamicSolver#optimize` accepts the same `concurrent:` and
 `processes:` options.
+
+All the solvers accept a `seed:` (an integer) or `random:` (a `Random`
+instance) option, which makes their runs reproducible: every random choice of
+the solver comes from that generator, so the same seed and the same
+(deterministic) target function give the same result, also when the target
+function is evaluated with threads or in child processes. The solvers never
+use Ruby's global generator, so a target function that calls `srand` (e.g., a
+simulator seeding its own runs) does not affect the search. For instance:
+
+```ruby
+solver = MHL::QuantumPSOSolver.new(constraints: { min: [-10, -10], max: [10, 10] },
+                                   exit_condition: ->(iter, _best) { iter >= 100 },
+                                   seed: 42)
+```
+
+`MHL::Dynamic::DynamicSolver` passes its `random:` generator to the solvers
+it runs, so it is reproducible as well.
 
 
 ## Installation

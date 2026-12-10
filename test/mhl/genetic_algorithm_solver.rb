@@ -129,4 +129,20 @@ describe MHL::GeneticAlgorithmSolver do
 
   end
 
+  it 'should evolve very short bitstrings' do
+    [1, 2, 3].each do |length|
+      solver = MHL::GeneticAlgorithmSolver.new(
+        population_size: 4,
+        genotype_space_type: :bitstring,
+        mutation_threshold: 0.5,
+        recombination_threshold: 0.5,
+        genotype_space_conf: { bitstring_length: length },
+        exit_condition: ->(gen, _best) { gen >= 30 },
+        quiet: true,
+        seed: 1,
+      )
+      result = solver.solve(->(g) { g.to_s.count('1') })
+      expect(result[:genotype].length).to be == length
+    end
+  end
 end

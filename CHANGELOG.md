@@ -16,9 +16,30 @@
   run.
 - `MHL::Evaluation`, which evaluates the target function sequentially, with
   threads or with child processes, and `MHL::ParallelEvaluation.map`.
+- `seed:` and `random:` options for the GA, PSO, QPSO, multi-swarm QPSO and
+  Grey Wolf solvers, as for the multi-objective ones: every random choice of
+  the solver (including those of genotype spaces, particles and swarms) comes
+  from one generator, so runs with the same seed are reproducible, also with
+  evaluation in threads or child processes. `DynamicSolver` passes its
+  `random:` generator to the GA or QPSO solver, so its runs are reproducible
+  too.
+
+### Fixed
+
+- The mutation and recombination random variables of the GA always used the
+  same fixed seed (the default of the erv gem), so they produced the same
+  sequence of values in every run.
+- `BitstringGenotypeSpace` one-point crossover never used the last crossover
+  point, and failed with bitstrings of 2 bits.
 
 ### Changed
 
+- Without a seed, the single-objective solvers use a new `Random` generator
+  instead of `SecureRandom` and `Kernel#rand`. Since they no longer use Ruby's
+  global generator, a target function calling `srand` (e.g., a simulator
+  seeding its own runs) no longer affects them (it affected the parts using
+  `Kernel#rand`, such as the tournament selection of the GA and the Grey Wolf
+  solver).
 - `MultiSwarmQPSOSolver` now honors `concurrent: true` (it always evaluated
   sequentially), and evaluates all the particles of an iteration, and the
   attractors re-evaluated to detect changes, in a single batch.

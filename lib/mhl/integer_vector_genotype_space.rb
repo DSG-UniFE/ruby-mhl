@@ -25,6 +25,10 @@ module MHL
     def initialize(opts, logger)
       @random_func = opts[:random_func]
 
+      # generator of the random numbers (a Random instance; by default, a new
+      # generator, so that a target function calling srand does not affect it)
+      @random = opts[:random] || Random.new
+
       @dimensions = opts[:dimensions].to_i
       unless @dimensions and @dimensions > 0
         raise ArgumentError, 'Must have positive integer dimensions'
@@ -73,7 +77,7 @@ module MHL
       else
         if @constraints
           # NOTE: constraints are inclusive at both ends (see repair_chromosome)
-          @constraints.map{|x| x[:from] + SecureRandom.random_number(x[:to] - x[:from] + 1) }
+          @constraints.map{|x| x[:from] + @random.rand(x[:to] - x[:from] + 1) }
         else
           raise 'Automated random genotype generation when no constraints are provided is not implemented yet!'
         end
@@ -116,7 +120,7 @@ module MHL
       end
 
       def mutate_gene?
-        @mutation_rate >= 1.0 or SecureRandom.random_number < @mutation_rate
+        @mutation_rate >= 1.0 or @random.rand < @mutation_rate
       end
 
       # mutation based on random perturbations of the individual's
@@ -127,7 +131,7 @@ module MHL
 
           delta = mutation_rv.next
 
-          if rand() >= 0.5
+          if @random.rand >= 0.5
             # half of the times the variation will be positive ...
             g[i] += delta
           else
@@ -148,7 +152,7 @@ module MHL
           next if to <= from
 
           # draw among the to - from values different from the current one
-          v = from + SecureRandom.random_number(to - from)
+          v = from + @random.rand(to - from)
           v += 1 if v >= g[i]
           g[i] = v
         end
@@ -197,7 +201,7 @@ module MHL
         raise ArgumentError, 'g1 and g2 must have the same dimension' unless g1.size == g2.size
 
         g1.each_index do |i|
-          g1[i], g2[i] = g2[i], g1[i] if SecureRandom.random_number < 0.5
+          g1[i], g2[i] = g2[i], g1[i] if @random.rand < 0.5
         end
       end
 
