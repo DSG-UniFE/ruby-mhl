@@ -1,3 +1,5 @@
+require 'securerandom'
+
 module MHL
 
   # This class implements a genotype with real space representation
@@ -33,7 +35,9 @@ module MHL
         @random_func.call
       else
         if @constraints
-          @constraints.map{|x| x[:from] + SecureRandom.random_number(x[:to] - x[:from]) }
+          # NOTE: SecureRandom.random_number(n) would return integers when the
+          # constraints are integers, and a value in [0,1) when n is 0
+          @constraints.map{|x| x[:from] + SecureRandom.random_number * (x[:to] - x[:from]) }
         else
           raise 'Automated random genotype generation when no constraints are provided is not implemented yet!'
         end
@@ -74,7 +78,12 @@ module MHL
         max = @constraints.map{|x| x[:to] }
 
         parent.each_index do |i|
-          t_i = (parent[i] - min[i]) / (max[i]-min[i])
+          # NOTE: convert to float to avoid integer division with integer
+          # constraints, and leave degenerate (from == to) dimensions alone
+          range = (max[i] - min[i]).to_f
+          next unless range > 0.0
+
+          t_i = (parent[i] - min[i]) / range
 
           if rand() >= t_i
             # sometimes the variation will be positive ...
