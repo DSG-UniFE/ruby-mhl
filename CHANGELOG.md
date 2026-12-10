@@ -84,9 +84,10 @@
 - `GeneticAlgorithmSolver` logs the overall best individual instead of the
   best individual of the current generation (by Filippo Poltronieri).
 - Ruby 3.2 or later is now required, and Ruby 4.0 is supported.
-- `logger` is now an explicit dependency, as it is no longer a default gem
-  since Ruby 4.0.
-- The `erv` dependency was updated to `~> 0.4.0`.
+- `logger` (`>= 1.5`) is now an explicit dependency, as it is no longer a
+  default gem since Ruby 4.0.
+- The `erv` dependency was updated to `~> 0.4.0`, and the `concurrent-ruby`
+  one to `~> 1.3`.
 - Continuous integration moved from Travis CI to GitHub Actions.
 - The test suite runs with minitest 6, has a bounded running time, and checks
   the quality of the solutions found.

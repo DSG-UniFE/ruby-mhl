@@ -25,10 +25,10 @@ Gem::Specification.new do |spec|
   }
 
   spec.add_dependency 'bitstring', '~> 1.0'
-  spec.add_dependency 'concurrent-ruby', '~> 1.0'
+  spec.add_dependency 'concurrent-ruby', '~> 1.3'
   spec.add_dependency 'erv', '~> 0.4.0'
   # logger is no longer a default gem since Ruby 4.0
-  spec.add_dependency 'logger'
+  spec.add_dependency 'logger', '>= 1.5'
 
   # benchmark (used by extra/benchmark) is no longer a default gem since Ruby 4.0
   spec.add_development_dependency 'benchmark'
