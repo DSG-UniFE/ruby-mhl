@@ -1,7 +1,7 @@
 # ruby-mhl - A Ruby metaheuristics library
 
 [![Gem Version](https://badge.fury.io/rb/mhl.svg)](https://badge.fury.io/rb/mhl)
-[![Build Status](https://travis-ci.org/mtortonesi/ruby-mhl.png?branch=master)](https://travis-ci.org/mtortonesi/ruby-mhl)
+[![Build Status](https://github.com/mtortonesi/ruby-mhl/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/mtortonesi/ruby-mhl/actions/workflows/test.yml)
 [![Code Climate](https://codeclimate.com/github/mtortonesi/ruby-mhl.png)](https://codeclimate.com/github/mtortonesi/ruby-mhl)
 
 ruby-mhl is a scientific library that provides a fairly large array of advanced
@@ -26,6 +26,8 @@ strongly recommended for performance reasons.)
 
 
 ## Installation
+
+ruby-mhl requires Ruby 3.2 or later.
 
 ### Stable version (recommended)
 
@@ -463,3 +465,24 @@ Problems", SIAM Journal on Optimization, Vol. 8, No. 3, pp. 631-657, 1998.
 [DEEP07] K. Deep, M. Thakur, "A new mutation operator for real coded genetic
 algorithms", Applied Mathematics and Computation, Vol. 193, No. 1, pp. 211-230,
 October 2007.
+
+[COBB90] H. G. Cobb, "An Investigation into the Use of Hypermutation as an
+Adaptive Operator in Genetic Algorithms Having Continuous, Time-Dependent
+Nonstationary Environments", NRL Memorandum Report 6760, Naval Research
+Laboratory, 1990.
+
+[BRANKE99] J. Branke, "Memory enhanced evolutionary algorithms for changing
+optimization problems", in Proceedings of the 1999 Congress on Evolutionary
+Computation (CEC 99), Vol. 3, pp. 1875-1882, 1999.
+
+[MORRISON04] R. W. Morrison, "Designing Evolutionary Algorithms for Dynamic
+Environments", Natural Computing Series, Springer, 2004.
+
+[NGUYEN12] T. T. Nguyen, S. Yang, J. Branke, "Evolutionary dynamic
+optimization: A survey of the state of the art", Swarm and Evolutionary
+Computation, Vol. 6, pp. 1-24, 2012. DOI: 10.1016/j.swevo.2012.05.001
+
+[AGOSTINI25] D. Agostini, T. A. de Queiroz, M. Iori, R. Lancellotti, "A
+comparison of static and dynamic micro-service placement strategies for edge
+computing", in Proceedings of the International Conference on Software,
+Telecommunications and Computer Networks (SoftCOM 2025), 2025.
