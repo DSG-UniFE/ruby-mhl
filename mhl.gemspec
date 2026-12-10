@@ -20,6 +20,8 @@ Gem::Specification.new do |spec|
   spec.add_dependency 'bitstring', '~> 1.0'
   spec.add_dependency 'concurrent-ruby', '~> 1.0'
   spec.add_dependency 'erv', '~> 0.4.0'
+  # logger is no longer a default gem since Ruby 4.0
+  spec.add_dependency 'logger'
 
   spec.add_development_dependency 'bundler', '>= 2.2.10'
   spec.add_development_dependency 'dotenv', '~> 2.5'
