@@ -11,7 +11,6 @@
   `GeneticAlgorithmSolver#mutation_probability=` rejects non-integer
   genotypes (it silently replaced their mutation random variable with a
   geometric one).
-
 - `fitness_history` and `front_size_history` were `nil` before the first run:
   they are now empty arrays.
 
