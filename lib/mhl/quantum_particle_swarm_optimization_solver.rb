@@ -3,7 +3,7 @@ require 'logger'
 require 'securerandom'
 
 require 'mhl/qpso_swarm'
-require 'mhl/concurrent_evaluation'
+require 'mhl/evaluation'
 
 module MHL
   # This solver implements the QPSO Type 2 algorithm.
@@ -14,7 +14,9 @@ module MHL
   class QuantumPSOSolver
     DEFAULT_SWARM_SIZE = 40
 
-    attr_reader :best_positions
+    # best_positions: the best height after each iteration
+    # evaluations: number of evaluations of the target function in the last run
+    attr_reader :best_positions, :evaluations
 
     def initialize(opts = {})
       @swarm_size = (opts[:swarm_size] || DEFAULT_SWARM_SIZE).to_i
@@ -26,6 +28,7 @@ module MHL
       @start_positions = opts[:start_positions]
 
       @best_positions = []
+      @evaluations = 0
 
       # contraction-expansion coefficient: either a number or a callable
       # object receiving the iteration number (to implement time-varying
@@ -83,28 +86,20 @@ module MHL
       # initialize variables
       iter = 0
       overall_best = nil
+      # number of evaluations of the target function in this run
+      @evaluations = 0
 
       # default behavior is to loop forever
       begin
         iter += 1
         @logger.info "QPSO - Starting iteration #{iter}" if @logger
 
-        if params[:concurrent]
-          # the function to optimize is thread safe: call it multiple times in
-          # a concurrent fashion
-          # (see ConcurrentEvaluation)
-          ConcurrentEvaluation.map(swarm) do |particle|
-            # evaluate target function
-            particle.evaluate(func)
-          end
-        else
-          # the function to optimize is not thread safe: call it multiple times
-          # in a sequential fashion
-          swarm.each do |particle|
-            # evaluate target function
-            particle.evaluate(func)
-          end
-        end
+        # assess height for every particle (sequentially, with threads or
+        # with child processes, see Evaluation)
+        heights = Evaluation.map(swarm.map(&:position), func,
+                                 concurrent: params[:concurrent], processes: params[:processes])
+        swarm.zip(heights) { |particle, height| particle.assign_height(height) }
+        @evaluations += heights.size
 
         # get swarm attractor (the highest particle)
         swarm_attractor = swarm.update_attractor

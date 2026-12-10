@@ -23,10 +23,26 @@ the target function in parallel:
   speeds up target functions that spend most of their time waiting (e.g., for
   an external simulator), but not CPU-bound Ruby code, as the standard Ruby
   interpreter runs Ruby code in one thread at a time;
-* with `processes: N`, the multi-objective solvers evaluate it in N child
-  processes, so CPU-bound target functions run in parallel on all the cores
-  of the processor (this requires `fork`, which is not available on Windows
-  and JRuby).
+* with `processes: N`, the solvers evaluate it in N child processes, so
+  CPU-bound target functions run in parallel on all the cores of the
+  processor (this requires `fork`, which is not available on Windows and
+  JRuby). If both are given, `processes:` has priority.
+
+For instance:
+
+```ruby
+solver.solve(func, processes: 8)
+```
+
+Each evaluation runs in its own child process, which adds an overhead of a
+few milliseconds: evaluation in processes pays off for target functions that
+take much longer than that (e.g., simulations). The target function must be
+fork safe, and only its return value comes back from the child process: any
+other change it makes in memory is lost. An exception it raises is raised
+again by `solve` (as `MHL::ParallelEvaluation::ChildError`). The solvers count
+the evaluations of the target function in their `evaluations` attribute, and
+`MHL::Dynamic::DynamicSolver#optimize` accepts the same `concurrent:` and
+`processes:` options.
 
 
 ## Installation

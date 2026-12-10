@@ -9,7 +9,14 @@ module MHL
 
     def evaluate(func)
       # calculate particle height
-      @height = func.call(@position)
+      assign_height(func.call(@position))
+    end
+
+    # Sets the height of the particle, computed by evaluating the target
+    # function on its position elsewhere (e.g., in a child process), and
+    # updates its attractor (if needed).
+    def assign_height(height)
+      @height = height
 
       # update particle attractor (if needed)
       return unless @attractor.nil? or @height > @attractor[:height]

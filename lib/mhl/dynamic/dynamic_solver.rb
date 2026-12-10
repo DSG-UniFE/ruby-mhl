@@ -98,7 +98,13 @@ module MHL
       # environment: optional numeric descriptor of the current environment
       # (used by the explicit memory). start: optional array of solutions to
       # seed the search with (e.g., heuristic solutions for the first problem).
-      def optimize(func, environment: nil, start: [])
+      # concurrent, processes: how to evaluate func, as in the solve methods of
+      # the solvers (processes: N evaluates in N child processes, concurrent:
+      # true in multiple threads; see MHL::Evaluation).
+      def optimize(func, environment: nil, start: [], concurrent: false, processes: nil)
+        # change detection evaluates func in this process: count those
+        # evaluations here, and the ones of the solver (which might happen in
+        # child processes) with its evaluations counter
         evaluations = 0
         counted = lambda do |x|
           evaluations += 1
@@ -113,10 +119,13 @@ module MHL
         @logger&.info("DynamicSolver: strategy=#{@strategy} changed=#{changed} " \
                       "magnitude=#{magnitude.round(4)} seeds=#{seeds.size} iterations=#{iterations}")
 
-        solution, fitness = case @algorithm
-                            when :ga   then run_ga(counted, seeds, iterations, explore)
-                            when :qpso then run_qpso(counted, seeds, iterations, explore)
-                            end
+        params = { concurrent: concurrent, processes: processes }
+        solution, fitness, solver_evaluations =
+          case @algorithm
+          when :ga   then run_ga(func, seeds, iterations, explore, params)
+          when :qpso then run_qpso(func, seeds, iterations, explore, params)
+          end
+        evaluations += solver_evaluations
 
         @best = solution
         @best_fitness = fitness
@@ -157,7 +166,7 @@ module MHL
           seeds.first(@population_size)
         end
 
-        def run_ga(func, seeds, iterations, explore)
+        def run_ga(func, seeds, iterations, explore, params)
           controller = nil
           rate = @mutation_rate
           if explore
@@ -188,11 +197,11 @@ module MHL
             exit_condition: ->(gen, _best) { gen >= iterations },
             quiet: true,
           )
-          best = solver.solve(func)
-          [best[:genotype].dup, best[:fitness]]
+          best = solver.solve(func, params)
+          [best[:genotype].dup, best[:fitness], solver.evaluations]
         end
 
-        def run_qpso(func, seeds, iterations, explore)
+        def run_qpso(func, seeds, iterations, explore, params)
           alpha = if explore
             AlphaSchedule.new(alpha_start: @exploration[:alpha_start],
                               alpha_end: @exploration[:alpha_end],
@@ -210,8 +219,8 @@ module MHL
             exit_condition: ->(iter, _best) { iter >= iterations },
             quiet: true,
           )
-          best = solver.solve(->(pos) { func.call(@problem.from_position(pos)) })
-          [@problem.from_position(best[:position]), best[:height]]
+          best = solver.solve(->(pos) { func.call(@problem.from_position(pos)) }, params)
+          [@problem.from_position(best[:position]), best[:height], solver.evaluations]
         end
     end
 

@@ -5,14 +5,14 @@ require 'logger'
 require 'mhl/bitstring_genotype_space'
 require 'mhl/integer_vector_genotype_space'
 require 'mhl/real_vector_genotype_space'
-require 'mhl/concurrent_evaluation'
+require 'mhl/evaluation'
 
 
 module MHL
 
   class GeneticAlgorithmSolver
     # mutation_probability is the parameter that controls the intensity of mutation
-    attr_reader :mutation_probability,:best_positions
+    attr_reader :mutation_probability, :best_positions, :evaluations
 
     def initialize(opts)
       @population_size = opts[:population_size].to_i
@@ -94,6 +94,7 @@ module MHL
       end
 
       @best_positions = []
+      @evaluations = 0
 
     end
 
@@ -146,31 +147,20 @@ module MHL
       # initialize variables
       gen = 0
       overall_best = nil
+      # number of evaluations of the target function in this run
+      @evaluations = 0
 
       # default behavior is to loop forever
       begin
         gen += 1
         @logger.info("GA - Starting generation #{gen}") if @logger
 
-        # assess fitness for every member of the population
-        if params[:concurrent]
-          # the function to optimize is thread safe: call it multiple times in
-          # a concurrent fashion
-          # (see ConcurrentEvaluation)
-          ConcurrentEvaluation.map(population) do |member|
-            # evaluate target function and update fitness
-            member[:fitness] = func.call(member[:genotype])
-          end
-        else
-          # the function to optimize is not thread safe: call it multiple times
-          # in a sequential fashion
-          population.each do |member|
-            # evaluate target function
-            ret = func.call(member[:genotype])
-            # update fitness
-            member[:fitness] = ret
-          end
-        end
+        # assess fitness for every member of the population (sequentially,
+        # with threads or with child processes, see Evaluation)
+        fitness = Evaluation.map(population.map { |member| member[:genotype] }, func,
+                                 concurrent: params[:concurrent], processes: params[:processes])
+        population.zip(fitness) { |member, value| member[:fitness] = value }
+        @evaluations += population.size
 
         # find fittest member
         population_best = population.max_by {|x| x[:fitness] }

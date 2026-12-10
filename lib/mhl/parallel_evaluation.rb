@@ -2,10 +2,9 @@ module MHL
   # Evaluates the members of a population in separate processes (fork), so
   # that CPU-bound objective functions run in parallel despite the GVL.
   #
-  # Each member without :objectives is evaluated in its own child process,
-  # with at most `processes` children running at the same time: a new child
-  # starts as soon as one finishes, which balances evaluations of very
-  # different duration. The child sends its result back through a pipe
+  # Each evaluation runs in its own child process, with at most `processes`
+  # children running at the same time: a new child starts as soon as one
+  # finishes, which balances evaluations of very different duration. The child sends its result back through a pipe
   # (Marshal) and exits with exit!, so at_exit handlers of the parent do not
   # run in it.
   #
@@ -26,12 +25,34 @@ module MHL
       Process.respond_to?(:fork)
     end
 
+    # Evaluates func on the :variables of each member of population without
+    # :objectives, storing the result in its :objectives (the interface used
+    # by the multi-objective solvers).
     def self.call(population, func, processes)
+      pending = population.each_index.reject { |i| population[i][:objectives] }
+      results = run(pending, processes) { |i| func.call(population[i][:variables]) }
+      results.each { |i, value| population[i][:objectives] = value }
+      population
+    end
+
+    # Calls the block with each item in a child process and returns the array
+    # of the values it returned, in the original order.
+    def self.map(items, processes, &block)
+      results = run(items.each_index.to_a, processes) { |i| block.call(items[i]) }
+      items.each_index.map { |i| results[i] }
+    end
+
+    # Runs the block in child processes, once for each of the given indices
+    # (at most `processes` at the same time), and returns a hash mapping each
+    # index to the value returned by the block.
+    def self.run(indices, processes)
       raise ArgumentError, 'processes must be a positive integer' unless processes.to_i > 0
       raise NotImplementedError, 'fork is not available on this platform' unless available?
 
-      queue = population.each_index.reject { |i| population[i][:objectives] }
+      processes = processes.to_i
+      queue = indices.dup
       running = {} # reader => [pid, index, buffer]
+      results = {}
 
       until queue.empty? && running.empty?
         while running.size < processes && !queue.empty?
@@ -41,7 +62,7 @@ module MHL
             reader.close
             running.each_key(&:close)
             payload = begin
-              [:ok, func.call(population[i][:variables])]
+              [:ok, yield(i)]
             rescue Exception => e # rubocop:disable Lint/RescueException
               [:error, e.class.name, e.message, e.backtrace]
             end
@@ -66,10 +87,12 @@ module MHL
             reader.close
             running.delete(reader)
             _, status = Process.waitpid2(pid)
-            population[i][:objectives] = decode(buffer, status, i)
+            results[i] = decode(buffer, status, i)
           end
         end
       end
+
+      results
     end
 
     def self.decode(buffer, status, index)

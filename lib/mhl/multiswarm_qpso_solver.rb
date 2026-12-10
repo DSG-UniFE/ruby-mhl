@@ -3,6 +3,7 @@ require 'logger'
 require 'securerandom'
 
 require 'mhl/charged_swarm'
+require 'mhl/evaluation'
 
 module MHL
   # This solver implements the multiswarm QPSO algorithm, based on a number of
@@ -26,7 +27,9 @@ module MHL
   # Optimization Problems", which improved the first version of the algorithhm
 
   class MultiSwarmQPSOSolver
-    attr_reader :best_positions
+    # best_positions: the best height after each iteration
+    # evaluations: number of evaluations of the target function in the last run
+    attr_reader :best_positions, :evaluations
 
     DEFAULT_SWARM_SIZE = 20
     DEFAULT_NEXCESS = 3
@@ -67,6 +70,7 @@ module MHL
       @logger.level = opts[:log_level] if @logger && opts[:log_level]
 
       @best_positions = []
+      @evaluations = 0
     end
 
     # This is the method that solves the optimization problem
@@ -74,7 +78,13 @@ module MHL
     # Parameter func is supposed to be a method (or a Proc, a lambda, or any callable
     # object) that accepts the genotype as argument (that is, the set of
     # parameters) and returns the phenotype (that is, the function result)
-    def solve(func, _params = {})
+    #
+    # Like the other solvers, it evaluates the target function in N child
+    # processes with processes: N, or in multiple threads with concurrent: true
+    # (see Evaluation).
+    def solve(func, params = {})
+      @evaluations = 0
+
       swarms = Array.new(@num_swarms) do |index|
         init_pos = generate_random_positions(index)
         init_vel = generate_random_velocities(init_pos, index)
@@ -97,12 +107,7 @@ module MHL
       iter = 0
 
       # evaluate each particle
-      swarms.each do |swarm|
-        swarm.each do |particle|
-          # evaluate target function
-          particle.evaluate(func)
-        end
-      end
+      evaluate_particles(swarms, func, params)
 
       # calculate overall best
       swarm_attractors = swarms.map { |s| s.update_attractor }
@@ -159,9 +164,7 @@ module MHL
             new_swarm = ChargedSwarm.new(size: @swarm_size, initial_positions: init_pos,
                                          initial_velocities: init_vel,
                                          constraints: @constraints, logger: @logger)
-            new_swarm.each do |particle|
-              particle.evaluate(func)
-            end
+            evaluate_particles([new_swarm], func, params)
             new_swarm.update_attractor
             swarms << new_swarm
           end
@@ -171,16 +174,17 @@ module MHL
           @logger&.debug "Number of active swarms: #{swarms.length}"
         end
 
-        # update and evaluate the swarms
-        swarms.each do |s|
-          bestval = func.call(s.swarm_attractor[:position])
-          if bestval != s.bestfit
-            @logger&.info "> iter #{iter}, Detected change! Before best was #{s.bestfit}, now is #{bestval}"
-          end
-          s.mutate
-          s.each do |particle|
-            # evaluate target function
-            particle.evaluate(func)
+        # update and evaluate the swarms. to detect changes, re-evaluate the
+        # attractors of the swarms (before they move) together with the
+        # particles, so that all the evaluations of the iteration run in a
+        # single (possibly parallel) batch
+        attractor_positions = swarms.map { |s| s.swarm_attractor[:position] }
+        bestfits = swarms.map(&:bestfit)
+        swarms.each(&:mutate)
+        bestvals = evaluate_particles(swarms, func, params, attractor_positions)
+        bestvals.zip(bestfits) do |bestval, bestfit|
+          if bestval != bestfit
+            @logger&.info "> iter #{iter}, Detected change! Before best was #{bestfit}, now is #{bestval}"
           end
         end
         # update attractors (the highest particle in each swarm)
@@ -235,16 +239,17 @@ module MHL
           end
         end
 
-        reinit_swarms.each do |s|
-          p_index = swarms.index(s)
+        new_swarms = reinit_swarms.map do |s|
           init_pos = generate_random_positions
           init_vel = generate_random_velocities(init_pos)
-          new_swarm = ChargedSwarm.new(size: @swarm_size, initial_positions: init_pos,
-                                       initial_velocities: init_vel,
-                                       constraints: @constraints, logger: @logger)
-          new_swarm.each { |p| p.evaluate(func) }
+          [s, ChargedSwarm.new(size: @swarm_size, initial_positions: init_pos,
+                               initial_velocities: init_vel,
+                               constraints: @constraints, logger: @logger)]
+        end
+        evaluate_particles(new_swarms.map(&:last), func, params)
+        new_swarms.each do |s, new_swarm|
           new_swarm.update_attractor
-          swarms[p_index] = new_swarm
+          swarms[swarms.index(s)] = new_swarm
         end
 
         # recalculate exclusion radius based on the current number of active swarms
@@ -255,6 +260,20 @@ module MHL
     end
 
     private
+
+    # Evaluates the target function (sequentially, with threads or with child
+    # processes, see Evaluation) on the positions of all the particles of the
+    # given swarms, and on the given extra points, in a single batch. Returns
+    # the values of the target function on the extra points.
+    def evaluate_particles(swarms, func, params, extra_points = [])
+      particles = swarms.flat_map(&:to_a)
+      values = Evaluation.map(extra_points + particles.map(&:position), func,
+                              concurrent: params[:concurrent], processes: params[:processes])
+      @evaluations += values.size
+      extra_values = values.shift(extra_points.size)
+      particles.zip(values) { |particle, height| particle.assign_height(height) }
+      extra_values
+    end
 
     # Generate random positions for a new swarm.
     # When index is provided, it's used to slice start_positions for the initial setup.

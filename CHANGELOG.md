@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Evaluation of the target function in N child processes
+  (`solve(func, processes: N)`) for the GA, PSO, QPSO, multi-swarm QPSO and
+  Grey Wolf solvers, as for the multi-objective ones, so that CPU-bound target
+  functions run in parallel despite the GVL. `processes:` has priority over
+  `concurrent:`.
+- `DynamicSolver#optimize` accepts the `concurrent:` and `processes:` options,
+  and passes them to the GA or QPSO solver.
+- `evaluations` reader in the GA, PSO, QPSO, multi-swarm QPSO and Grey Wolf
+  solvers, with the number of evaluations of the target function in the last
+  run.
+- `MHL::Evaluation`, which evaluates the target function sequentially, with
+  threads or with child processes, and `MHL::ParallelEvaluation.map`.
+
+### Changed
+
+- `MultiSwarmQPSOSolver` now honors `concurrent: true` (it always evaluated
+  sequentially), and evaluates all the particles of an iteration, and the
+  attractors re-evaluated to detect changes, in a single batch.
+
 ## 0.4.2 (2026-12-10)
 
 ### Changed

@@ -2,7 +2,7 @@ require 'concurrent'
 require 'logger'
 
 require 'mhl/pso_swarm'
-require 'mhl/concurrent_evaluation'
+require 'mhl/evaluation'
 
 module MHL
   # This solver implements the "canonical" variant of PSO called Constrained
@@ -11,10 +11,14 @@ module MHL
     # This is the default swarm size recommended by SPSO 2011 [CLERC12].
     DEFAULT_SWARM_SIZE = 40
 
+    # number of evaluations of the target function in the last run
+    attr_reader :evaluations
+
     def initialize(opts = {})
       @swarm_size = (opts[:swarm_size] || DEFAULT_SWARM_SIZE).to_i
 
       @constraints = opts[:constraints]
+      @evaluations = 0
 
       @random_position_func = opts[:random_position_func]
       @random_velocity_func = opts[:random_velocity_func]
@@ -102,29 +106,20 @@ module MHL
       # initialize variables
       iter = 0
       overall_best = nil
+      # number of evaluations of the target function in this run
+      @evaluations = 0
 
       # default behavior is to loop forever
       begin
         iter += 1
         @logger.info("PSO - Starting iteration #{iter}") if @logger
 
-        # assess height for every particle
-        if params[:concurrent]
-          # the function to optimize is thread safe: call it multiple times in
-          # a concurrent fashion
-          # (see ConcurrentEvaluation)
-          ConcurrentEvaluation.map(swarm) do |particle|
-            # evaluate target function
-            particle.evaluate(func)
-          end
-        else
-          # the function to optimize is not thread safe: call it multiple times
-          # in a sequential fashion
-          swarm.each do |particle|
-            # evaluate target function
-            particle.evaluate(func)
-          end
-        end
+        # assess height for every particle (sequentially, with threads or
+        # with child processes, see Evaluation)
+        heights = Evaluation.map(swarm.map(&:position), func,
+                                 concurrent: params[:concurrent], processes: params[:processes])
+        swarm.zip(heights) { |particle, height| particle.assign_height(height) }
+        @evaluations += heights.size
 
         # get swarm attractor (the highest particle)
         swarm_attractor = swarm.update_attractor

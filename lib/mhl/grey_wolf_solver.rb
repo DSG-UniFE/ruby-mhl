@@ -1,7 +1,7 @@
 require 'erv'
 require 'logger'
 require 'concurrent'
-require 'mhl/concurrent_evaluation'
+require 'mhl/evaluation'
 
 # Grey Wolf Optimizer (GWO) is a population-based optimization algorithm
 # that is inspired by the social hierarchy and hunting behavior of grey wolves.
@@ -11,7 +11,9 @@ require 'mhl/concurrent_evaluation'
 
 module MHL
   class GreyWolfSolver 
-    attr_reader :best_positions
+    # best_positions: the best fitness after each iteration
+    # evaluations: number of evaluations of the target function in the last run
+    attr_reader :best_positions, :evaluations
 
     def initialize(opts)
       @population_size = opts[:population_size].to_i
@@ -26,8 +28,8 @@ module MHL
       # Initialize constraints
       @constraints = opts[:constraints]
       @dimensions = opts[:dimensions]
-      @concurrent = nil
       @best_positions = []
+      @evaluations = 0
 
       # A constraint is an array of two elements: [min, max]
       # @constraints is an array of constraints for each dimension of the search space 
@@ -71,13 +73,12 @@ module MHL
     end
 
     # Implements the GWO algorithm and solve
+    #
+    # Like the other solvers, it evaluates the target function in N child
+    # processes with processes: N, or in multiple threads with concurrent: true
+    # (see Evaluation).
     def solve(func, params={})
-
-      if params[:concurrent]
-        @concurrent = true
-      else
-        @concurrent = false
-      end
+      @evaluations = 0
 
       @logger&.info('Starting GWO algorithm...') unless @quiet
 
@@ -85,11 +86,7 @@ module MHL
       positions = @start_population || initialize_poupulation 
 
       # Initialize the fitness of the wolves
-      if @concurrent 
-        fitness = ConcurrentEvaluation.map(positions) { |pos| func.call(pos) }
-      else
-        fitness = positions.map { |pos| func.call(pos) }
-      end
+      fitness = evaluate(positions, func, params)
       
       iter_best = fitness.min
 
@@ -105,11 +102,7 @@ module MHL
         # Update the positions of the wolves
         positions = update_positions(positions, fitness, iter)
         # Update the fitness of the wolves
-        if @concurrent
-          fitness = ConcurrentEvaluation.map(positions) { |pos| func.call(pos) }
-        else
-          fitness = positions.map { |pos| func.call(pos) }
-        end
+        fitness = evaluate(positions, func, params)
 
         iter_best = fitness.min
 
@@ -175,6 +168,17 @@ module MHL
 
     def distance(pos1, pos2)
       Math.sqrt(pos1.zip(pos2).map { |x, y| (x - y) ** 2 }.reduce(:+))
+    end
+
+    private
+
+    # evaluates the target function on the positions of the wolves
+    # (sequentially, with threads or with child processes, see Evaluation)
+    def evaluate(positions, func, params)
+      fitness = Evaluation.map(positions, func,
+                               concurrent: params[:concurrent], processes: params[:processes])
+      @evaluations += fitness.size
+      fitness
     end
   end
 end
