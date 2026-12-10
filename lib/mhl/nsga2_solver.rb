@@ -5,6 +5,7 @@ require 'securerandom'
 require 'mhl/dominance_utils'
 require 'mhl/parallel_evaluation'
 require 'mhl/genetic_operators_utils'
+require 'mhl/concurrent_evaluation'
 
 module MHL
   # This solver implements the NSGA-II (Non-dominated Sorting Genetic
@@ -175,16 +176,10 @@ module MHL
       elsif concurrent
         # the function to optimize is thread safe: call it multiple times in
         # a concurrent fashion
-        # to this end, we use the high level promise-based construct
-        # recommended by the authors of ruby's (fantastic) concurrent gem
-        promises = population.map do |member|
-          Concurrent::Promise.execute do
-            member[:objectives] = func.call(member[:variables]) unless member[:objectives]
-          end
+        # (see ConcurrentEvaluation)
+        ConcurrentEvaluation.map(population) do |member|
+          member[:objectives] = func.call(member[:variables]) unless member[:objectives]
         end
-
-        # wait for all the spawned threads to finish
-        promises.map(&:wait)
       else
         # the function to optimize is not thread safe: call it multiple times
         # in a sequential fashion

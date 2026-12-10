@@ -1,6 +1,7 @@
 require 'erv'
 require 'logger'
 require 'concurrent'
+require 'mhl/concurrent_evaluation'
 
 # Grey Wolf Optimizer (GWO) is a population-based optimization algorithm
 # that is inspired by the social hierarchy and hunting behavior of grey wolves.
@@ -78,17 +79,14 @@ module MHL
         @concurrent = false
       end
 
-      @logger.info('Starting GWO algorithm...') unless @quiet
+      @logger&.info('Starting GWO algorithm...') unless @quiet
 
       # Initialize the positions of the wolves
       positions = @start_population || initialize_poupulation 
 
       # Initialize the fitness of the wolves
       if @concurrent 
-        futures = positions.map do |pos|
-          Concurrent::Future.execute { func.call(pos) }
-        end
-        fitness = futures.map(&:value)
+        fitness = ConcurrentEvaluation.map(positions) { |pos| func.call(pos) }
       else
         fitness = positions.map { |pos| func.call(pos) }
       end
@@ -108,10 +106,7 @@ module MHL
         positions = update_positions(positions, fitness, iter)
         # Update the fitness of the wolves
         if @concurrent
-          futures = positions.map do |pos|
-            Concurrent::Future.execute { func.call(pos) }
-          end
-          fitness = futures.map(&:value)
+          fitness = ConcurrentEvaluation.map(positions) { |pos| func.call(pos) }
         else
           fitness = positions.map { |pos| func.call(pos) }
         end
@@ -124,7 +119,7 @@ module MHL
 
         # Update the best positions
         @best_positions << overall_best[:fitness]
-        @logger.debug("Best fitness: #{iter_best}") unless @quiet
+        @logger&.debug("Best fitness: #{iter_best}") unless @quiet
 
       end while @exit_condition.nil? || !@exit_condition.call(iter, overall_best)
 

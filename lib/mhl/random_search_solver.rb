@@ -5,6 +5,7 @@ require 'securerandom'
 require 'mhl/dominance_utils'
 require 'mhl/parallel_evaluation'
 require 'mhl/genetic_operators_utils'
+require 'mhl/concurrent_evaluation'
 
 module MHL
   # This solver implements a multi-objective random search: at every
@@ -137,14 +138,9 @@ module MHL
       elsif concurrent
         # the function to optimize is thread safe: call it multiple times in
         # a concurrent fashion
-        promises = population.map do |member|
-          Concurrent::Promise.execute do
-            member[:objectives] = func.call(member[:variables])
-          end
+        ConcurrentEvaluation.map(population) do |member|
+          member[:objectives] = func.call(member[:variables])
         end
-
-        # wait for all the spawned threads to finish
-        promises.map(&:wait)
       else
         # the function to optimize is not thread safe: call it multiple times
         # in a sequential fashion

@@ -5,6 +5,7 @@ require 'logger'
 require 'mhl/bitstring_genotype_space'
 require 'mhl/integer_vector_genotype_space'
 require 'mhl/real_vector_genotype_space'
+require 'mhl/concurrent_evaluation'
 
 
 module MHL
@@ -155,20 +156,11 @@ module MHL
         if params[:concurrent]
           # the function to optimize is thread safe: call it multiple times in
           # a concurrent fashion
-          # to this end, we use the high level promise-based construct
-          # recommended by the authors of ruby's (fantastic) concurrent gem
-          promises = population.map do |member|
-            Concurrent::Promise.execute do
-              # evaluate target function
-              ret = func.call(member[:genotype])
-
-              # update fitness
-              member[:fitness] = ret
-            end
+          # (see ConcurrentEvaluation)
+          ConcurrentEvaluation.map(population) do |member|
+            # evaluate target function and update fitness
+            member[:fitness] = func.call(member[:genotype])
           end
-
-          # wait for all the spawned threads to finish
-          promises.map(&:wait)
         else
           # the function to optimize is not thread safe: call it multiple times
           # in a sequential fashion

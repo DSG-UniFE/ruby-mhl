@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Fixed
+
+- With concurrent evaluation (`concurrent: true`), the exceptions raised by
+  the objective function were silently ignored: the solvers went on with
+  unevaluated members and failed later with misleading errors (or, in the
+  case of `GreyWolfSolver`, with `nil` fitness values). They are now raised
+  by `solve` (see the new `ConcurrentEvaluation` module).
+- `GreyWolfSolver` failed without a logger.
+
 ### Changed
 
 - The test suite was migrated from minitest to sus: tests are in

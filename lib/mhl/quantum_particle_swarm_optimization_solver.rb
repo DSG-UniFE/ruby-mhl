@@ -3,6 +3,7 @@ require 'logger'
 require 'securerandom'
 
 require 'mhl/qpso_swarm'
+require 'mhl/concurrent_evaluation'
 
 module MHL
   # This solver implements the QPSO Type 2 algorithm.
@@ -91,17 +92,11 @@ module MHL
         if params[:concurrent]
           # the function to optimize is thread safe: call it multiple times in
           # a concurrent fashion
-          # to this end, we use the high level promise-based construct
-          # recommended by the authors of ruby's (fantastic) concurrent gem
-          promises = swarm.map do |particle|
-            Concurrent::Promise.execute do
-              # evaluate target function
-              particle.evaluate(func)
-            end
+          # (see ConcurrentEvaluation)
+          ConcurrentEvaluation.map(swarm) do |particle|
+            # evaluate target function
+            particle.evaluate(func)
           end
-
-          # wait for all the spawned threads to finish
-          promises.map(&:wait)
         else
           # the function to optimize is not thread safe: call it multiple times
           # in a sequential fashion
