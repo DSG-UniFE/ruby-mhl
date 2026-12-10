@@ -27,7 +27,7 @@ strongly recommended for performance reasons.)
 
 ## Installation
 
-ruby-mhl requires Ruby 3.2 or later.
+ruby-mhl requires Ruby 3.3 or later.
 
 ### Stable version (recommended)
 

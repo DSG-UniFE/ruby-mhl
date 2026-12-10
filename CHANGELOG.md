@@ -13,6 +13,9 @@
 
 ### Changed
 
+- Ruby 3.3 or later is now required: Ruby 3.2 reached its end of life in
+  March 2026, and sus (now used for testing) requires Ruby 3.3.
+- Continuous integration uses `actions/checkout` v7.
 - The test suite was migrated from minitest to sus: tests are in
   `test/mhl/*.rb`, and run with `bundle exec sus` (or `bundle exec rake
   test`).
