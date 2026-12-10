@@ -3,13 +3,15 @@ require 'mhl/rechenberg_controller'
 module MHL
   # Hypermutation followed by Rechenberg's 1/5 success rule: after a reset
   # (see reset_mutation_strength), the mutation strength is kept for keep_for
-  # generations (default 10), and then adapted by a RechenbergController.
+  # generations (default 10), and then adapted by a RechenbergController,
+  # configured with the generations:, threshold: and factor: options (see
+  # RechenbergController).
   class HyperMutationPlusRechenbergController
     DEFAULT_HM_GENERATIONS = 10
 
     def initialize(params={})
       @opts = { keep_for: DEFAULT_HM_GENERATIONS }.merge!(params)
-      @rc = RechenbergController.new
+      @rc = new_rechenberg_controller
       @gen = @gens_from_last_reset = 1
     end
 
@@ -20,7 +22,7 @@ module MHL
         solver.public_send(:"#{attribute}=", value)
 
         # reinitialize controller
-        @rc = RechenbergController.new
+        @rc = new_rechenberg_controller
 
         # reinitialize counter of generations from last reset
         @gens_from_last_reset = 0
@@ -52,6 +54,14 @@ module MHL
     # probability, the larger the mutations) at the next generation
     def reset_mutation_probability(value)
       @pending_reset = [:mutation_probability, value]
+    end
+
+    private
+
+    def new_rechenberg_controller
+      RechenbergController.new(@opts[:generations] || 5,
+                               @opts[:threshold] || RechenbergController::DEFAULT_THRESHOLD,
+                               factor: @opts[:factor] || RechenbergController::DEFAULT_FACTOR)
     end
   end
 end

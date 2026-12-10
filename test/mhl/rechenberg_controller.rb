@@ -49,12 +49,40 @@ describe MHL::RechenbergController do
     expect(solver.mutation_strength).to be_within(1e-12).of(0.1 / RechenbergFixtures::TAU)
   end
 
-  it 'should decrease the mutation strength when the success ratio equals the threshold' do
+  it 'should keep the mutation strength when the success ratio equals the threshold' do
     solver = RechenbergFixtures::FakeSolver.new(0.1)
     controller = MHL::RechenbergController.new(5)
     # 1 improvement out of 5 generations
     [0.0, 1.0, 1.0, 1.0, 1.0, 1.0].each { |f| controller.call(solver, { fitness: f }) }
-    expect(solver.mutation_strength).to be_within(1e-12).of(0.1 / RechenbergFixtures::TAU)
+    expect(solver.mutation_strength).to be == 0.1
+
+    # (also with a window of 10 generations, where 2/10 is not exactly 0.2)
+    controller = MHL::RechenbergController.new(10)
+    [0.0, 1.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0].each { |f| controller.call(solver, { fitness: f }) }
+    expect(solver.mutation_strength).to be == 0.1
+  end
+
+  it 'should change the mutation strength by the given factor' do
+    solver = RechenbergFixtures::FakeSolver.new(0.1)
+    controller = MHL::RechenbergController.new(5, factor: 1 / 0.817)
+    improving(6).each { |best| controller.call(solver, best) }
+    expect(solver.mutation_strength).to be_within(1e-12).of(0.1 / 0.817)
+    expect(controller.factor).to be_within(1e-12).of(1 / 0.817)
+
+    controller = MHL::RechenbergController.new(5, factor: 1.5)
+    constant(6).each { |best| controller.call(solver, best) }
+    expect(solver.mutation_strength).to be_within(1e-12).of(0.1 / 0.817 / 1.5)
+  end
+
+  it 'should have a default factor of 1.1' do
+    expect(MHL::RechenbergController.new.factor).to be == 1.1
+    expect(MHL::RechenbergController::TAU).to be == MHL::RechenbergController::DEFAULT_FACTOR
+  end
+
+  it 'should reject invalid parameters' do
+    expect { MHL::RechenbergController.new(5, 0.2, factor: 1.0) }.to raise_exception(ArgumentError)
+    expect { MHL::RechenbergController.new(5, 0.2, factor: 0.8) }.to raise_exception(ArgumentError)
+    expect { MHL::RechenbergController.new(0) }.to raise_exception(ArgumentError)
   end
 
   it 'should adapt again after the given number of generations' do
@@ -118,6 +146,14 @@ describe MHL::HyperMutationPlusRechenbergController do
     # and keeps it for keep_for generations after the reset
     5.times { controller.call(solver, { fitness: 0.0 }) }
     expect(solver.mutation_strength).to be == 0.4
+  end
+
+  it 'should configure its Rechenberg controller' do
+    solver = RechenbergFixtures::FakeSolver.new(0.1)
+    controller = MHL::HyperMutationPlusRechenbergController.new(keep_for: 1, generations: 2, factor: 2.0)
+    # Rechenberg starts at the second generation, and adapts after 3 of them
+    4.times { |i| controller.call(solver, { fitness: i.to_f }) }
+    expect(solver.mutation_strength).to be_within(1e-12).of(0.2)
   end
 
   it 'should still apply a reset of the mutation probability' do
@@ -222,14 +258,24 @@ describe 'the mutation strength of the GA' do
     end
 
     it "should work with a Rechenberg controller in a real run (#{type})" do
-      solver = make_ga(type, controller: MHL::RechenbergController.new)
-      func = type == :bitstring ? ->(g) { g.population(1) } : ->(x) { -x.sum { |v| v**2 } }
+      rechenberg = MHL::RechenbergController.new
+      strengths = []
+      # records the mutation strength after every generation
+      recorder = lambda do |solver, best|
+        rechenberg.call(solver, best)
+        strengths << solver.mutation_strength
+      end
+      solver = make_ga(type, controller: recorder)
       initial = solver.mutation_strength
+      func = type == :bitstring ? ->(g) { g.population(1) } : ->(x) { -x.sum { |v| v**2 } }
       solver.solve(func)
-      expect(solver.mutation_strength).not.to be == initial
+      expect(strengths.uniq.size).to be > 1
+      expect(strengths.first).to be == initial
       range = solver.mutation_strength_range
-      expect(solver.mutation_strength).to be >= range.min
-      expect(solver.mutation_strength).to be <= range.max
+      strengths.each do |strength|
+        expect(strength).to be >= range.min
+        expect(strength).to be <= range.max
+      end
     end
   end
 end

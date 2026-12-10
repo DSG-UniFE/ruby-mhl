@@ -13,7 +13,16 @@
 - `mutation_strength:` option of real genotype spaces, which sets the
   exponent of power mutation (previously fixed at 10, i.e., a strength of
   1/11, still the default).
-- `HyperMutationPlusRechenbergController#reset_mutation_strength`.
+- `factor:` option of `RechenbergController` (default 1.1, as before), the
+  factor by which it changes the mutation strength.
+- `HyperMutationPlusRechenbergController#reset_mutation_strength`, and its
+  `generations:`, `threshold:` and `factor:` options, passed to its
+  `RechenbergController`.
+- Documentation of `RechenbergController` (in its source and in the README):
+  the origin of the 1/5 success rule [RECHENBERG73, SCHWEFEL81, EIBEN15], why
+  it increases the mutation strength after successes, and how it measures
+  success in a GA (by the generations that improve the best fitness, a coarser
+  measure than the success of each mutation in evolution strategies).
 
 ### Fixed
 
@@ -21,10 +30,11 @@
   Rechenberg's 1/5 success rule: when more than 1/5 of the generations
   improved the best fitness, it increased `mutation_probability`, which makes
   integer mutations **smaller** (their mean is 1 / `mutation_probability`).
-  It now adapts the new mutation strength (see below) in the right
-  direction: larger mutations after successful generations, smaller ones
-  otherwise. **This changes the behavior of existing runs that use it**, also
-  through `HyperMutationPlusRechenbergController`.
+  It now adapts the new mutation strength (see above) in the right
+  direction: larger mutations when the success rate is above the threshold,
+  smaller ones when it is below, and no change when it equals the threshold
+  (previously, a decrease). **This changes the behavior of existing runs
+  that use it**, also through `HyperMutationPlusRechenbergController`.
 - `RechenbergController` and `HyperMutationPlusRechenbergController` failed
   with a `NoMethodError` with real and bitstring GAs: they now work with them
   too. `GeneticAlgorithmSolver#mutation_probability=` now rejects
