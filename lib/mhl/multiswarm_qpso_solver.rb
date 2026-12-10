@@ -31,9 +31,15 @@ module MHL
   class MultiSwarmQPSOSolver
     include Logging
 
-    # best_positions: the best height after each iteration
     # evaluations: number of evaluations of the target function in the last run
-    attr_reader :best_positions, :evaluations
+    # fitness_history: the best fitness found after each iteration in the last run
+    attr_reader :fitness_history, :evaluations
+
+    # deprecated name of fitness_history
+    def best_positions
+      warn 'best_positions is deprecated: use fitness_history', category: :deprecated, uplevel: 1
+      @fitness_history
+    end
 
     DEFAULT_SWARM_SIZE = 20
     DEFAULT_NEXCESS = 3
@@ -68,7 +74,6 @@ module MHL
 
       setup_logger(opts)
 
-      @best_positions = []
       @evaluations = 0
     end
 
@@ -82,6 +87,7 @@ module MHL
     # processes with processes: N, or in multiple threads with concurrent: true
     # (see Evaluation).
     def solve(func, params = {})
+      @fitness_history = []
       @evaluations = 0
 
       swarms = Array.new(@num_swarms) do |index|
@@ -198,8 +204,8 @@ module MHL
                          [overall_best, best_attractor].max_by { |x| x[:height] }
                        end
 
-        # update best_positions
-        @best_positions << overall_best[:height]
+        # update fitness_history
+        @fitness_history << overall_best[:height]
 
         # print results
         if @logger && !@quiet

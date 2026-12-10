@@ -30,7 +30,14 @@ module MHL
 
     include GeneticOperatorsUtils
 
-    attr_reader :best_positions
+    # front_size_history: the size of the Pareto front after each iteration in the last run
+    attr_reader :front_size_history
+
+    # deprecated name of front_size_history
+    def best_positions
+      warn 'best_positions is deprecated: use front_size_history', category: :deprecated, uplevel: 1
+      @front_size_history
+    end
 
     DEFAULT_POPULATION_SIZE = 40
 
@@ -63,7 +70,6 @@ module MHL
 
       setup_logger(opts)
 
-      @best_positions = []
     end
 
     # This is the method that solves the multi-objective optimization problem
@@ -78,6 +84,7 @@ module MHL
     # Returns the non-dominated solutions found, each represented as
     # { variables: [...], objectives: [...] }.
     def solve(func, params = {})
+      @front_size_history = []
       archive = []
       iteration = 0
 
@@ -94,7 +101,7 @@ module MHL
         fronts = DominanceUtils.fast_non_dominated_sort(combined)
         archive = fronts[0].map { |i| combined[i] }
 
-        @best_positions << archive.size
+        @front_size_history << archive.size
 
         # print results
         @logger.info "> iteration #{iteration}, pareto front size: #{archive.size}" if @logger and !@quiet

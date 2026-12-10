@@ -19,9 +19,15 @@ module MHL
   class GreyWolfSolver 
     include Logging
 
-    # best_positions: the best fitness after each iteration
     # evaluations: number of evaluations of the target function in the last run
-    attr_reader :best_positions, :evaluations
+    # fitness_history: the best fitness found after each iteration in the last run
+    attr_reader :fitness_history, :evaluations
+
+    # deprecated name of fitness_history
+    def best_positions
+      warn 'best_positions is deprecated: use fitness_history', category: :deprecated, uplevel: 1
+      @fitness_history
+    end
 
     def initialize(opts)
       @population_size = opts[:population_size].to_i
@@ -56,7 +62,6 @@ module MHL
       @dimensions = opts[:dimensions] || @constraints&.dig(:min)&.size ||
                     @start_population&.first&.size
       raise ArgumentError, 'Number of dimensions required!' unless @dimensions
-      @best_positions = []
       @evaluations = 0
 
       setup_logger(opts)
@@ -87,6 +92,7 @@ module MHL
     # processes with processes: N, or in multiple threads with concurrent: true
     # (see Evaluation).
     def solve(func, params={})
+      @fitness_history = []
       @evaluations = 0
 
       @logger&.info('Starting GWO algorithm...') unless @quiet
@@ -97,11 +103,10 @@ module MHL
       # Initialize the fitness of the wolves
       fitness = evaluate(positions, func, params)
       
-      @best_positions = []
 
       iter_best = fitness.max
 
-      @best_positions << iter_best
+      @fitness_history << iter_best
 
       iter = 0
       # overall_best to keep track of the best fitness value and the corresponding position
@@ -122,7 +127,7 @@ module MHL
         end
 
         # Update the best positions
-        @best_positions << overall_best[:fitness]
+        @fitness_history << overall_best[:fitness]
         @logger&.debug("Best fitness: #{iter_best}") unless @quiet
 
       end until @exit_condition.call(iter, overall_best)

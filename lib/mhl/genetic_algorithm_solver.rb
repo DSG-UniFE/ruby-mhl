@@ -16,7 +16,14 @@ module MHL
     include Logging
 
     # mutation_probability is the parameter that controls the intensity of mutation
-    attr_reader :mutation_probability, :best_positions, :evaluations
+    # fitness_history: the best fitness found after each iteration in the last run
+    attr_reader :mutation_probability, :fitness_history, :evaluations
+
+    # deprecated name of fitness_history
+    def best_positions
+      warn 'best_positions is deprecated: use fitness_history', category: :deprecated, uplevel: 1
+      @fitness_history
+    end
 
     def initialize(opts)
       @population_size = opts[:population_size].to_i
@@ -93,7 +100,6 @@ module MHL
         raise ArgumentError, 'Only integer and bitstring genotype representations are supported!'
       end
 
-      @best_positions = []
       @evaluations = 0
 
     end
@@ -127,6 +133,7 @@ module MHL
     # object) that accepts the genotype as argument (that is, the set of
     # parameters) and returns the phenotype (that is, the function result)
     def solve(func, params={})
+      @fitness_history = []
       # setup population
       if @start_population.nil?
         population = Array.new(@population_size) do
@@ -175,8 +182,8 @@ module MHL
         # all the single-objective solvers
         overall_best[:position] = overall_best[:genotype]
 
-        # update best_positions
-        @best_positions << overall_best[:fitness]
+        # update fitness_history
+        @fitness_history << overall_best[:fitness]
 
         # print overall_best
         @logger&.info "> gen #{gen}, overall_best: #{overall_best[:genotype]}, #{overall_best[:fitness]}" unless @quiet

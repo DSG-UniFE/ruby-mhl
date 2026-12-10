@@ -76,8 +76,7 @@ describe 'single-objective solvers with a seed' do
   end
 
   # runs a solver and returns its result together with the history of the best
-  # values (when the solver keeps it: PSO does not), to compare whole runs and
-  # not only their final result
+  # values, to compare whole runs and not only their final result
   def run(name, opts, params = {}, reseed: false)
     solver = solvers[name].call(opts)
     func = name == 'GA (bitstring)' ? ones : sphere
@@ -91,8 +90,7 @@ describe 'single-objective solvers with a seed' do
     if name == 'GA (bitstring)'
       result = result.merge(genotype: result[:genotype].to_s, position: result[:position].to_s)
     end
-    history = solver.respond_to?(:best_positions) ? solver.best_positions : nil
-    [result, history].inspect
+    [result, solver.fitness_history].inspect
   end
 
   ['GA (integer)', 'GA (real)', 'GA (bitstring)', 'PSO', 'QPSO', 'multi-swarm QPSO', 'GWO'].each do |name|

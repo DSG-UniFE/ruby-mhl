@@ -69,6 +69,10 @@ iteration number. For compatibility with previous versions, the GA result
 also has `genotype:` (the same as `position:`), and the PSO solvers results
 also have `height:` (the same as `fitness:`).
 
+After a run, `fitness_history` holds the best fitness found after each
+iteration (in the multi-objective solvers, `front_size_history` holds the size
+of the Pareto front).
+
 
 ## Installation
 

@@ -16,7 +16,14 @@ module MHL
     DEFAULT_SWARM_SIZE = 40
 
     # number of evaluations of the target function in the last run
-    attr_reader :evaluations
+    # fitness_history: the best fitness found after each iteration in the last run
+    attr_reader :fitness_history, :evaluations
+
+    # deprecated name of fitness_history
+    def best_positions
+      warn 'best_positions is deprecated: use fitness_history', category: :deprecated, uplevel: 1
+      @fitness_history
+    end
 
     def initialize(opts = {})
       @swarm_size = (opts[:swarm_size] || DEFAULT_SWARM_SIZE).to_i
@@ -47,6 +54,7 @@ module MHL
     # object) that accepts the genotype as argument (that is, the set of
     # parameters) and returns the phenotype (that is, the function result)
     def solve(func, params = {})
+      @fitness_history = []
       # initialize particle positions
       init_pos = if @start_positions
                    # start positions have the highest priority
@@ -132,6 +140,9 @@ module MHL
                        else
                          [overall_best, swarm_attractor].max_by { |x| x[:height] }
                        end
+
+        # update fitness_history
+        @fitness_history << overall_best[:fitness]
 
         # mutate swarm
         swarm.mutate

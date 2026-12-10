@@ -35,12 +35,12 @@ describe MHL::GreyWolfSolver do
   it 'should keep a non-decreasing history of the best fitness' do
     solver = make_solver(iterations: 20)
     solver.solve(sphere)
-    expect(solver.best_positions.size).to be == 21
-    solver.best_positions.each_cons(2) { |a, b| expect(b).to be >= a }
+    expect(solver.fitness_history.size).to be == 21
+    solver.fitness_history.each_cons(2) { |a, b| expect(b).to be >= a }
 
     # the history is reset by every run
     solver.solve(sphere)
-    expect(solver.best_positions.size).to be == 21
+    expect(solver.fitness_history.size).to be == 21
   end
 
   it 'should stop after the given iterations without an exit condition' do

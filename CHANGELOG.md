@@ -26,6 +26,8 @@
 
 ### Fixed
 
+- The history of the best fitness (`best_positions`) was not reset between
+  runs, except in `GreyWolfSolver`.
 - `GeneticAlgorithmSolver` failed without a logger unless `quiet: true` was
   given.
 - `GreyWolfSolver` could select the same wolf as alpha, beta and delta when
@@ -61,6 +63,13 @@
   hash with `position:` and `fitness:`. The GA result keeps `genotype:`, and
   the PSO, QPSO and multi-swarm QPSO results keep `height:`, with the same
   values.
+- `best_positions`, which records the best fitness (or, in the
+  multi-objective solvers, the size of the Pareto front) after each iteration,
+  is renamed `fitness_history` (`front_size_history` in NSGA-II, MOEA/D and
+  random search), is reset by every run, and is now available in
+  `ParticleSwarmOptimizationSolver` too. `best_positions` still works, but is
+  deprecated: it emits a deprecation warning when they are enabled (e.g., with
+  `ruby -W:deprecated`).
 - The logger options (`logger:`, `log_level:` and `quiet:`) are handled by
   one module, `MHL::Logging`, shared by all the solvers, instead of a copy of
   the same code in each one.

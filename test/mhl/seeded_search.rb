@@ -133,7 +133,7 @@ describe MHL::RandomSearchSolver do
     result = solver.solve(func)
 
     expect(evaluations).to be == 60
-    expect(solver.best_positions.size).to be == 4
+    expect(solver.front_size_history.size).to be == 4
     expect(result).not.to be(:empty?)
     result.each do |a|
       a[:variables].each { |v| expect(0.0..1.0).to be(:include?, v) }
