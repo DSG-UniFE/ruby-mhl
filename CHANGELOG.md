@@ -21,6 +21,8 @@
   wolves by default, and accepts `max_iterations:` like the other solvers: it
   limits the number of iterations also when an exit condition is given, and,
   without `iterations:`, sets the pace of the search.
+- The test suite runs the examples of the README, which now use `fitness:`
+  (instead of `height:`) in the PSO and QPSO exit conditions.
 
 ## 0.5.0 (2026-12-10)
 
