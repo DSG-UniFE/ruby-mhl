@@ -1,0 +1,6 @@
+require 'mhl/dynamic/integer_problem'
+require 'mhl/dynamic/exploration'
+require 'mhl/dynamic/solution_memory'
+require 'mhl/dynamic/change_detector'
+require 'mhl/dynamic/reconfiguration_aware_objective'
+require 'mhl/dynamic/dynamic_solver'

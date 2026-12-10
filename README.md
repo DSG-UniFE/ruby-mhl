@@ -207,6 +207,57 @@ solver = MHL::QuantumPSOSolver.new(
 solver.solve(Proc.new{|x| -(x[0] ** 2 + x[1] ** 2) })
 ```
 
+The contraction-expansion coefficient can be set with the `alpha:` option,
+either as a number or as a callable object receiving the iteration number
+(e.g., `MHL::Dynamic::AlphaSchedule.new(alpha_start: 1.0, alpha_end: 0.5,
+iterations: 100)` for a linearly decreasing alpha).
+
+
+## Dynamic optimization
+
+The `MHL::Dynamic` module helps solving sequences of related problems over
+bounded integer vectors (e.g., the placement of components over a set of
+nodes in consecutive time slots, each with its own workload) with either a GA
+or QPSO:
+
+* `IntegerProblem` describes the search space and maps integer vectors to/from
+  QPSO positions;
+* `DynamicSolver` solves one problem after another with the `:restart`,
+  `:warm_start` or `:explore` strategies: warm start from the previous best
+  solution, its perturbations, the solutions found for the most similar past
+  environments (`SolutionMemory`) and random immigrants; change detection by
+  re-evaluating the previous best (`ChangeDetector`); and, after a change, an
+  exploration phase that turns into exploitation (`HypermutationController`
+  for the GA, `AlphaSchedule` for QPSO);
+* `ReconfigurationAwareObjective` adds to the objective the weighted cost of
+  the operations needed to move from the previous solution to a candidate
+  one, as in the dynamic placement model of Agostini, de Queiroz, Iori and
+  Lancellotti (SoftCOM 2025).
+
+```ruby
+require 'mhl'
+
+problem = MHL::Dynamic::IntegerProblem.new(lower: Array.new(10, 0), upper: Array.new(10, 2))
+solver = MHL::Dynamic::DynamicSolver.new(problem: problem, algorithm: :ga, strategy: :explore,
+                                         population_size: 40, iterations: 100,
+                                         memory: MHL::Dynamic::SolutionMemory.new)
+workloads.each do |workload|
+  objective = MHL::Dynamic::ReconfigurationAwareObjective.new(
+    base: ->(x) { -cost(x, workload) },
+    reconfiguration: ->(prev, x) { { migrations: prev.zip(x).count {|a,b| a != b } } },
+    weights: { migrations: 1.0 },
+    previous: solver.best)
+  result = solver.optimize(objective, environment: workload)
+  puts result.solution.inspect, result.fitness
+end
+```
+
+The integer GA now also supports uniform recombination
+(`recombination_type: :uniform`), random resetting mutation
+(`mutation_type: :reset`), a per-gene mutation rate (`mutation_rate:`, which
+can be changed at run time), elitism (`elitism:`) and partial start
+populations.
+
 
 ## Multi-objective optimization
 
