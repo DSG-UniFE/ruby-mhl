@@ -4,6 +4,30 @@
 
 ### Added
 
+- Multi-objective optimization (by Filippo Poltronieri), with all objectives
+  minimized:
+  - `NSGA2Solver`, an implementation of NSGA-II with SBX crossover and
+    polynomial mutation;
+  - `MOEADSolver`, an implementation of MOEA/D with Tchebycheff
+    scalarization;
+  - `RandomSearchSolver`, a multi-objective random search that keeps an
+    archive of non-dominated solutions, as a baseline with the same
+    interface;
+  - `DominanceUtils` (fast non-dominated sorting, crowding distance) and
+    `GeneticOperatorsUtils` (SBX, polynomial mutation), reusable by other
+    solvers;
+  - reproducible runs through the `seed:` (or `random:`) option;
+  - evaluation in N child processes (`processes: N` option of `solve`,
+    implemented by `ParallelEvaluation`), so CPU-bound objective functions
+    run in parallel despite the GVL.
+- `GreyWolfSolver`, an implementation of the Grey Wolf Optimizer (by Filippo
+  Poltronieri).
+- `bin/benchmark`, a script comparing PSO, QPSO, multi-swarm QPSO, GA and GWO
+  on classical continuous test functions (by Filippo Poltronieri).
+- `best_positions` reader in the GA, QPSO, multi-swarm QPSO and GWO solvers,
+  with the best fitness after each iteration, and in the NSGA-II and MOEA/D
+  solvers, with the size of the Pareto front after each generation (by
+  Filippo Poltronieri).
 - `MHL::Dynamic` module, for solving sequences of related optimization
   problems over bounded integer vectors with GA or QPSO:
   - `IntegerProblem` describes the search space and maps integer vectors
@@ -42,10 +66,23 @@
   constraints, and raised `ZeroDivisionError` when the lower and upper bounds
   coincided.
 - The PSO solvers used `Object#try`, which is only available with
-  ActiveSupport.
+  ActiveSupport (by Filippo Poltronieri).
+- `ChargedSwarm` failed when converting particles to quantum particles, and
+  particle attractors could be corrupted by in-place changes of the
+  particle position (by Filippo Poltronieri).
+- `BitstringGenotypeSpace` failed to generate random bitstrings, and now
+  provides default mutation and recombination thresholds (by Filippo
+  Poltronieri).
+- `MultiSwarmQPSOSolver` failed without a logger (by Filippo Poltronieri).
 
 ### Changed
 
+- `MultiSwarmQPSOSolver` was reworked following Blackwell and Branke (2004,
+  2006) and Blackwell, Branke and Li (2008): it uses charged swarms, with
+  exclusion, anti-convergence, a bounded number of swarms, and change
+  detection (by Filippo Poltronieri).
+- `GeneticAlgorithmSolver` logs the overall best individual instead of the
+  best individual of the current generation (by Filippo Poltronieri).
 - Ruby 3.2 or later is now required, and Ruby 4.0 is supported.
 - `logger` is now an explicit dependency, as it is no longer a default gem
   since Ruby 4.0.
