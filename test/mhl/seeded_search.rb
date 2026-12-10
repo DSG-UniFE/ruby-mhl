@@ -39,6 +39,14 @@ describe 'multi-objective solvers with a seed' do
   end
 
   %i[nsga2 moead random_search].each do |name|
+    it "#{name}: an unseeded run does not use Ruby's global generator" do
+      srand(5)
+      expected = rand
+      srand(5)
+      solvers[name].call(nil).solve(zdt1)
+      expect(rand).to be == expected
+    end
+
     it "#{name}: the same seed gives the same Pareto front" do
       a = solvers[name].call(42).solve(zdt1)
       b = solvers[name].call(42).solve(zdt1)

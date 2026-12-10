@@ -56,12 +56,12 @@
   `dimensions:` is not given, and requires a population of at least 4 wolves.
   `initialize_poupulation` is now `initialize_population` (the old name is
   kept as an alias).
-- Without a seed, the single-objective solvers use a new `Random` generator
-  instead of `SecureRandom` and `Kernel#rand`. Since they no longer use Ruby's
+- Without a seed, all the solvers use a new `Random` generator instead of
+  `SecureRandom` and `Kernel#rand`. Since they no longer use Ruby's
   global generator, a target function calling `srand` (e.g., a simulator
   seeding its own runs) no longer affects them (it affected the parts using
-  `Kernel#rand`, such as the tournament selection of the GA and the Grey Wolf
-  solver).
+  `Kernel#rand`, such as the tournament selection of the GA, NSGA-II and
+  MOEA/D, the neighbor selection of MOEA/D, and the Grey Wolf solver).
 - All the single-objective solvers return (and pass to the exit condition) a
   hash with `position:` and `fitness:`. The GA result keeps `genotype:`, and
   the PSO, QPSO and multi-swarm QPSO results keep `height:`, with the same

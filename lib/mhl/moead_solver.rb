@@ -92,8 +92,10 @@ module MHL
 
       # opts[:seed] (integer) or opts[:random] (a Random) makes the search
       # reproducible: every random choice of the solver comes from this
-      # generator. Without them, SecureRandom and Kernel#rand are used.
-      @random = GeneticOperatorsUtils.random_from_options(opts)
+      # generator. Without them, a new generator is used (not
+      # Ruby's global one, so that a target function calling srand does not
+      # affect the search).
+      @random = GeneticOperatorsUtils.random_from_options(opts) || Random.new
 
       setup_logger(opts)
 

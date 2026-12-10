@@ -67,8 +67,10 @@ module MHL
       setup_exit_condition(opts)
 
       # opts[:seed] (integer) or opts[:random] (a Random) makes the search
-      # reproducible. Without them, SecureRandom is used.
-      @random = GeneticOperatorsUtils.random_from_options(opts)
+      # reproducible. Without them, a new generator is used (not
+      # Ruby's global one, so that a target function calling srand does not
+      # affect the search).
+      @random = GeneticOperatorsUtils.random_from_options(opts) || Random.new
 
       setup_logger(opts)
 

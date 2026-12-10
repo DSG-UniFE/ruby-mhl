@@ -106,6 +106,14 @@ describe 'single-objective solvers with a seed' do
       expect(run(name, { random: Random.new(7) })).to be == run(name, { seed: 7 })
     end
 
+    it "#{name}: an unseeded run does not use Ruby's global generator" do
+      srand(5)
+      expected = rand
+      srand(5)
+      run(name, {})
+      expect(rand).to be == expected
+    end
+
     it "#{name}: a target function calling srand does not affect the search" do
       expect(run(name, { seed: 42 }, reseed: true)).to be == run(name, { seed: 42 })
       # without a seed, runs must still differ
