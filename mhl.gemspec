@@ -17,6 +17,13 @@ Gem::Specification.new do |spec|
   spec.test_files    = spec.files.grep(%r{^(test|spec|features)/})
   spec.require_paths = ['lib']
 
+  spec.required_ruby_version = '>= 3.2'
+
+  spec.metadata = {
+    'source_code_uri' => 'https://github.com/mtortonesi/ruby-mhl',
+    'changelog_uri'   => 'https://github.com/mtortonesi/ruby-mhl/blob/master/CHANGELOG.md',
+  }
+
   spec.add_dependency 'bitstring', '~> 1.0'
   spec.add_dependency 'concurrent-ruby', '~> 1.0'
   spec.add_dependency 'erv', '~> 0.4.0'
@@ -24,8 +31,8 @@ Gem::Specification.new do |spec|
   spec.add_dependency 'logger'
 
   spec.add_development_dependency 'bundler', '>= 2.2.10'
-  spec.add_development_dependency 'dotenv', '~> 2.5'
-  spec.add_development_dependency 'minitest', '~> 5.11'
+  spec.add_development_dependency 'dotenv', '>= 2.5'
+  spec.add_development_dependency 'minitest', '>= 5.16'
   spec.add_development_dependency 'minitest-spec-context', '~> 0.0.3'
-  spec.add_development_dependency 'rake', '~> 12.3'
+  spec.add_development_dependency 'rake', '~> 13.0'
 end
