@@ -216,7 +216,7 @@ solver = MHL::ParticleSwarmOptimizationSolver.new(
     min: [ -100, -100 ],
     max: [  100,  100 ],
   },
-  exit_condition: lambda {|iteration,best| best[:height].abs < 0.001 },
+  exit_condition: lambda {|iteration,best| best[:fitness].abs < 0.001 },
 )
 solver.solve(Proc.new{|x| -(x[0] ** 2 + x[1] ** 2) })
 ```
@@ -266,7 +266,7 @@ solver = MHL::QuantumPSOSolver.new(
     min: [ -100, -100 ],
     max: [  100,  100 ],
   },
-  exit_condition: lambda {|iteration,best| best[:height].abs < 0.001 },
+  exit_condition: lambda {|iteration,best| best[:fitness].abs < 0.001 },
 )
 solver.solve(Proc.new{|x| -(x[0] ** 2 + x[1] ** 2) })
 ```
@@ -306,9 +306,12 @@ best = solver.solve(Proc.new{|x| -(x[0] ** 2 + x[1] ** 2) })
 best[:position] # => close to [0, 0]
 ```
 
-The number of dimensions is taken from the constraints (or given with
+The pack has 30 wolves by default (`population_size:`, at least 4). The
+number of dimensions is taken from the constraints (or given with
 `dimensions:`); without constraints, the wolves start in [0, 1] along each
-dimension and are not bounded.
+dimension and are not bounded. As in the other solvers, `max_iterations:`
+limits the number of iterations also when an exit condition is given (and,
+without `iterations:`, sets the pace of the search).
 
 
 ## Dynamic optimization

@@ -85,6 +85,8 @@ module MHL
 
       setup_logger(opts)
 
+      @front_size_history = []
+
     end
 
     # This is the method that solves the multi-objective optimization problem

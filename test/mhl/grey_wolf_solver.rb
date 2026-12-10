@@ -81,6 +81,34 @@ describe MHL::GreyWolfSolver do
     expect { MHL::GreyWolfSolver.new(population_size: 10) }.to raise_exception(ArgumentError)
   end
 
+  it 'should accept an odd number of wolves' do
+    solver = make_solver(population_size: 7, iterations: 5)
+    solver.solve(sphere)
+    expect(solver.evaluations).to be == 7 * 6
+  end
+
+  it 'should have 30 wolves by default' do
+    solver = MHL::GreyWolfSolver.new(constraints: constraints, iterations: 2, seed: 1)
+    solver.solve(sphere)
+    expect(solver.evaluations).to be == 30 * 3
+  end
+
+  it 'should take the iterations from max_iterations' do
+    solver = MHL::GreyWolfSolver.new(population_size: 10, constraints: constraints,
+                                     max_iterations: 8, seed: 1)
+    solver.solve(sphere)
+    expect(solver.fitness_history.size).to be == 9
+  end
+
+  it 'should stop at the first of max_iterations and the exit condition' do
+    solver = make_solver(max_iterations: 5, exit_condition: ->(iter, _) { iter >= 50 })
+    solver.solve(sphere)
+    expect(solver.fitness_history.size).to be == 6
+    solver = make_solver(max_iterations: 50, exit_condition: ->(iter, _) { iter >= 5 })
+    solver.solve(sphere)
+    expect(solver.fitness_history.size).to be == 6
+  end
+
   it 'should require at least 4 wolves' do
     expect { make_solver(population_size: 2) }.to raise_exception(ArgumentError)
   end

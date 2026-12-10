@@ -12,6 +12,16 @@
   genotypes (it silently replaced their mutation random variable with a
   geometric one).
 
+- `fitness_history` and `front_size_history` were `nil` before the first run:
+  they are now empty arrays.
+
+### Changed
+
+- `GreyWolfSolver` accepts an odd number of wolves (at least 4), has 30
+  wolves by default, and accepts `max_iterations:` like the other solvers: it
+  limits the number of iterations also when an exit condition is given, and,
+  without `iterations:`, sets the pace of the search.
+
 ## 0.5.0 (2026-12-10)
 
 ### Added

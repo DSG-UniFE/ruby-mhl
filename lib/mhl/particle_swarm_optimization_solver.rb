@@ -48,6 +48,8 @@ module MHL
       setup_exit_condition(opts)
 
       setup_logger(opts)
+
+      @fitness_history = []
     end
 
     # This is the method that solves the optimization problem

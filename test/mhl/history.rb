@@ -70,6 +70,10 @@ describe 'the history of the solvers' do
       expect(solver.fitness_history.size).to be == history.size
     end
 
+    it "#{name} has an empty history before the first run" do
+      expect(single_objective[name].call.fitness_history).to be == []
+    end
+
     it "#{name} keeps best_positions as a deprecated name" do
       solver = single_objective[name].call
       solver.solve(sphere)
@@ -89,6 +93,10 @@ describe 'the history of the solvers' do
 
       solver.solve(two_objectives)
       expect(solver.front_size_history.size).to be == 4
+    end
+
+    it "#{name} has an empty history before the first run" do
+      expect(multi_objective[name].call.front_size_history).to be == []
     end
 
     it "#{name} keeps best_positions as a deprecated name" do

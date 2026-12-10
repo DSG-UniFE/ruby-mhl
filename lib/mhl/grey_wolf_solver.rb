@@ -1,6 +1,7 @@
 require 'erv'
 require 'logger'
 require 'mhl/logging'
+require 'mhl/termination'
 require 'concurrent'
 require 'mhl/evaluation'
 require 'mhl/genetic_operators_utils'
@@ -18,6 +19,10 @@ require 'mhl/genetic_operators_utils'
 module MHL
   class GreyWolfSolver 
     include Logging
+    include Termination
+
+    DEFAULT_POPULATION_SIZE = 30
+    DEFAULT_ITERATIONS = 100
 
     # evaluations: number of evaluations of the target function in the last run
     # fitness_history: the best fitness found after each iteration in the last run
@@ -30,10 +35,8 @@ module MHL
     end
 
     def initialize(opts)
-      @population_size = opts[:population_size].to_i
-      unless @population_size and @population_size.even?
-        raise ArgumentError, 'Even population size required!'
-      end
+      # number of wolves (default 30, as in [MIRJALILI14])
+      @population_size = (opts[:population_size] || DEFAULT_POPULATION_SIZE).to_i
 
       # the alpha, beta and delta wolves must be distinct
       unless @population_size >= 4
@@ -41,14 +44,18 @@ module MHL
       end
 
       # iterations: the number of iterations over which the coefficient a
-      # decreases from 2 to 0 (default 100). Without an exit condition, the
-      # search stops after these iterations.
-      @max_iterations = (opts[:iterations] || 100).to_i
+      # decreases from 2 to 0 (default: max_iterations, if given, or 100).
+      # Without an exit condition, the search stops after these iterations.
+      # As in the other solvers, max_iterations: also limits the number of
+      # iterations when there is an exit condition.
+      @max_iterations = (opts[:iterations] || opts[:max_iterations] || DEFAULT_ITERATIONS).to_i
       unless @max_iterations > 0
         raise ArgumentError, 'Number of iterations must be positive!'
       end
-      @exit_condition = opts[:exit_condition] ||
-                        ->(iter, _best) { iter >= @max_iterations }
+      setup_exit_condition(
+        exit_condition: opts[:exit_condition],
+        max_iterations: opts[:max_iterations] || (opts[:exit_condition] ? nil : @max_iterations)
+      )
       @start_population = opts[:start_population]
       # constraints: { min: [...], max: [...] }, the bounds of the search space
       # (without them, wolves start in [0, 1] along each dimension and are not
@@ -65,6 +72,8 @@ module MHL
       @evaluations = 0
 
       setup_logger(opts)
+
+      @fitness_history = []
 
     end
 

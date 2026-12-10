@@ -76,6 +76,8 @@ module MHL
 
       setup_logger(opts)
 
+      @fitness_history = []
+
       @evaluations = 0
     end
 
