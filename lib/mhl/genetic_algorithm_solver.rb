@@ -2,6 +2,7 @@ require 'concurrent'
 require 'erv'
 require 'logger'
 require 'mhl/logging'
+require 'mhl/termination'
 
 require 'mhl/bitstring_genotype_space'
 require 'mhl/integer_vector_genotype_space'
@@ -14,6 +15,7 @@ module MHL
 
   class GeneticAlgorithmSolver
     include Logging
+    include Termination
 
     # mutation_probability is the parameter that controls the intensity of mutation
     # fitness_history: the best fitness found after each iteration in the last run
@@ -31,7 +33,7 @@ module MHL
         raise ArgumentError, 'Even population size required!'
       end
 
-      @exit_condition   = opts[:exit_condition]
+      setup_exit_condition(opts)
       @start_population = opts[:genotype_space_conf][:start_population]
 
       # number of best individuals copied unchanged into the next generation
@@ -157,7 +159,7 @@ module MHL
       # number of evaluations of the target function in this run
       @evaluations = 0
 
-      # default behavior is to loop forever
+      # iterate until the exit condition is met (see Termination)
       begin
         gen += 1
         @logger.info("GA - Starting generation #{gen}") if @logger
@@ -196,7 +198,7 @@ module MHL
 
         # update population and generation number
         population = children
-      end while @exit_condition.nil? or !@exit_condition.call(gen, overall_best)
+      end until @exit_condition.call(gen, overall_best)
 
       # return best sample
       overall_best

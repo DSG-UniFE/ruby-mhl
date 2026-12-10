@@ -14,6 +14,9 @@
 - `evaluations` reader in the GA, PSO, QPSO, multi-swarm QPSO and Grey Wolf
   solvers, with the number of evaluations of the target function in the last
   run.
+- `max_iterations:` option for the GA, PSO, QPSO, multi-swarm QPSO, NSGA-II,
+  MOEA/D and random search solvers. With an exit condition, the search stops
+  when either is met.
 - `MHL::Evaluation`, which evaluates the target function sequentially, with
   threads or with child processes, and `MHL::ParallelEvaluation.map`.
 - `seed:` and `random:` options for the GA, PSO, QPSO, multi-swarm QPSO and
@@ -70,6 +73,9 @@
   `ParticleSwarmOptimizationSolver` too. `best_positions` still works, but is
   deprecated: it emits a deprecation warning when they are enabled (e.g., with
   `ruby -W:deprecated`).
+- Without an exit condition, the solvers stop after `max_iterations`
+  (default 1000) instead of looping forever (`GreyWolfSolver` stops after its
+  `iterations:`).
 - The logger options (`logger:`, `log_level:` and `quiet:`) are handled by
   one module, `MHL::Logging`, shared by all the solvers, instead of a copy of
   the same code in each one.

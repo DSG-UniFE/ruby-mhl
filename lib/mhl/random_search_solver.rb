@@ -1,6 +1,7 @@
 require 'concurrent'
 require 'logger'
 require 'mhl/logging'
+require 'mhl/termination'
 require 'securerandom'
 
 require 'mhl/dominance_utils'
@@ -27,6 +28,7 @@ module MHL
   # negate it in the objective function.
   class RandomSearchSolver
     include Logging
+    include Termination
 
     include GeneticOperatorsUtils
 
@@ -62,7 +64,7 @@ module MHL
 
       @random_position_func = opts[:random_position_func]
 
-      @exit_condition = opts[:exit_condition]
+      setup_exit_condition(opts)
 
       # opts[:seed] (integer) or opts[:random] (a Random) makes the search
       # reproducible. Without them, SecureRandom is used.
@@ -88,7 +90,7 @@ module MHL
       archive = []
       iteration = 0
 
-      # default behavior is to loop forever
+      # iterate until the exit condition is met (see Termination)
       begin
         iteration += 1
         @logger.info("Random search - Starting iteration #{iteration}") if @logger
@@ -105,7 +107,7 @@ module MHL
 
         # print results
         @logger.info "> iteration #{iteration}, pareto front size: #{archive.size}" if @logger and !@quiet
-      end while @exit_condition.nil? or !@exit_condition.call(iteration, archive)
+      end until @exit_condition.call(iteration, archive)
 
       archive.map do |ind|
         { variables: ind[:variables].dup, objectives: ind[:objectives].dup }

@@ -1,6 +1,7 @@
 require 'concurrent'
 require 'logger'
 require 'mhl/logging'
+require 'mhl/termination'
 require 'securerandom'
 
 require 'mhl/dominance_utils'
@@ -28,6 +29,7 @@ module MHL
   # negate it in the objective function.
   class MOEADSolver
     include Logging
+    include Termination
 
     include GeneticOperatorsUtils
 
@@ -86,7 +88,7 @@ module MHL
       @start_population = opts[:start_population]
       @random_position_func = opts[:random_position_func]
 
-      @exit_condition = opts[:exit_condition]
+      setup_exit_condition(opts)
 
       # opts[:seed] (integer) or opts[:random] (a Random) makes the search
       # reproducible: every random choice of the solver comes from this
@@ -133,7 +135,7 @@ module MHL
       # initialize variables
       gen = 0
 
-      # default behavior is to loop forever
+      # iterate until the exit condition is met (see Termination)
       begin
         gen += 1
         @logger.info("MOEA/D - Starting generation #{gen}") if @logger
@@ -177,7 +179,7 @@ module MHL
 
         # print results
         @logger.info "> gen #{gen}, pareto front size: #{pareto_front.size}" if @logger and !@quiet
-      end while @exit_condition.nil? or !@exit_condition.call(gen, pareto_front)
+      end until @exit_condition.call(gen, pareto_front)
 
       # return the non-dominated solutions from the final population
       pareto_front.map do |ind|

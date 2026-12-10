@@ -1,6 +1,7 @@
 require 'concurrent'
 require 'logger'
 require 'mhl/logging'
+require 'mhl/termination'
 require 'securerandom'
 
 require 'mhl/qpso_swarm'
@@ -15,6 +16,7 @@ module MHL
   # Classical and Quantum Perspectives", CRC Press, 2011
   class QuantumPSOSolver
     include Logging
+    include Termination
 
     DEFAULT_SWARM_SIZE = 40
 
@@ -51,7 +53,7 @@ module MHL
       # the environment that decreases over time to favor exploitation)
       @alpha = opts[:alpha]
 
-      @exit_condition = opts[:exit_condition]
+      setup_exit_condition(opts)
 
       setup_logger(opts)
     end
@@ -92,7 +94,7 @@ module MHL
       # number of evaluations of the target function in this run
       @evaluations = 0
 
-      # default behavior is to loop forever
+      # iterate until the exit condition is met (see Termination)
       begin
         iter += 1
         @logger.info "QPSO - Starting iteration #{iter}" if @logger
@@ -124,7 +126,7 @@ module MHL
 
         # mutate swarm
         swarm.mutate
-      end while @exit_condition.nil? or !@exit_condition.call(iter, overall_best)
+      end until @exit_condition.call(iter, overall_best)
 
       overall_best
     end

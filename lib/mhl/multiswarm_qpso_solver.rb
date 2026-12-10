@@ -1,6 +1,7 @@
 require 'concurrent'
 require 'logger'
 require 'mhl/logging'
+require 'mhl/termination'
 require 'securerandom'
 
 require 'mhl/charged_swarm'
@@ -30,6 +31,7 @@ module MHL
 
   class MultiSwarmQPSOSolver
     include Logging
+    include Termination
 
     # evaluations: number of evaluations of the target function in the last run
     # fitness_history: the best fitness found after each iteration in the last run
@@ -67,7 +69,7 @@ module MHL
       @start_positions  = opts[:start_positions]
       @start_velocities = opts[:start_velocities]
 
-      @exit_condition = opts[:exit_condition]
+      setup_exit_condition(opts)
 
       # http://vigir.missouri.edu/~gdesouza/Research/Conference_CDs/IEEE_WCCI_2020/CEC/Papers/E-24158.pdf
       @r_excl = 1.0
@@ -121,7 +123,7 @@ module MHL
       average_space_extension = @search_space_extension.max
       @dimension = @constraints[:min].length
       @r_excl = average_space_extension / ((2 * swarms.length)**(1.0 / @dimension))
-      # default behavior is to loop forever
+      # iterate until the exit condition is met (see Termination)
       begin
         @logger.debug "r_excl: #{@r_excl} @num_swarms: #{swarms.length}" if @logger
         iter += 1
@@ -259,7 +261,7 @@ module MHL
 
         # recalculate exclusion radius based on the current number of active swarms
         @r_excl = average_space_extension / ((2 * swarms.length)**(1.0 / @dimension))
-      end while @exit_condition.nil? || !@exit_condition.call(iter, overall_best)
+      end until @exit_condition.call(iter, overall_best)
 
       overall_best
     end

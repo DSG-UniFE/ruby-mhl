@@ -69,6 +69,12 @@ iteration number. For compatibility with previous versions, the GA result
 also has `genotype:` (the same as `position:`), and the PSO solvers results
 also have `height:` (the same as `fitness:`).
 
+The search stops when the `exit_condition:` returns true, or after
+`max_iterations:` iterations (default 1000), whichever comes first; without
+an exit condition, only `max_iterations:` applies. (`GreyWolfSolver` stops
+after its `iterations:`, default 100, which also set the pace of its
+search.)
+
 After a run, `fitness_history` holds the best fitness found after each
 iteration (in the multi-objective solvers, `front_size_history` holds the size
 of the Pareto front).
