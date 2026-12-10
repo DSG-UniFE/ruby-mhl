@@ -1,5 +1,3 @@
-require 'test_helper'
-
 describe MHL::RealVectorGenotypeSpace do
 
   let :logger do
@@ -9,7 +7,7 @@ describe MHL::RealVectorGenotypeSpace do
   end
 
   it 'should refuse to work with non-positive dimensions' do
-    assert_raises(ArgumentError) do
+    expect do
       MHL::RealVectorGenotypeSpace.new(
         {
           dimensions: -rand(100),
@@ -18,11 +16,11 @@ describe MHL::RealVectorGenotypeSpace do
         },
         logger
       )
-    end
+    end.to raise_exception(ArgumentError)
   end
 
   it 'should refuse to work with non- line or intermediate recombination' do
-    assert_raises(ArgumentError) do
+    expect do
       MHL::RealVectorGenotypeSpace.new(
         {
           dimensions: 2,
@@ -30,10 +28,10 @@ describe MHL::RealVectorGenotypeSpace do
         },
         logger
       )
-    end
+    end.to raise_exception(ArgumentError)
   end
 
-  describe 'with constraints' do
+  with 'constraints' do
     it 'should enforce constraints on generation' do
       x1 =  rand(100); x2 = x1 + rand(200)
       y1 = -rand(100); y2 = y1 + rand(200)
@@ -47,11 +45,11 @@ describe MHL::RealVectorGenotypeSpace do
         logger
       )
       genotype = is.get_random
-      _(genotype.size).must_equal 2
-      _(genotype[0]).must_be :>=, x1
-      _(genotype[0]).must_be :<=, x2
-      _(genotype[1]).must_be :>=, y1
-      _(genotype[1]).must_be :<=, y2
+      expect(genotype.size).to be == 2
+      expect(genotype[0]).to be >= x1
+      expect(genotype[0]).to be <= x2
+      expect(genotype[1]).to be >= y1
+      expect(genotype[1]).to be <= y2
     end
 
     it 'should enforce constraints on reproduction' do
@@ -75,10 +73,10 @@ describe MHL::RealVectorGenotypeSpace do
         ERV::RandomVariable.new(distribution: :uniform,
                                 args: { min_value: -0.25, max_value:  1.25 })
       )
-      _(a[:genotype][0]).must_be :>=, x1
-      _(a[:genotype][0]).must_be :<=, x2
-      _(b[:genotype][1]).must_be :>=, y1
-      _(b[:genotype][1]).must_be :<=, y2
+      expect(a[:genotype][0]).to be >= x1
+      expect(a[:genotype][0]).to be <= x2
+      expect(b[:genotype][1]).to be >= y1
+      expect(b[:genotype][1]).to be <= y2
     end
   end
 

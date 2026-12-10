@@ -34,7 +34,6 @@ Gem::Specification.new do |spec|
   spec.add_development_dependency 'benchmark'
   spec.add_development_dependency 'bundler', '>= 2.2.10'
   spec.add_development_dependency 'dotenv', '>= 2.5'
-  spec.add_development_dependency 'minitest', '>= 5.16'
-  spec.add_development_dependency 'minitest-spec-context', '~> 0.0.3'
   spec.add_development_dependency 'rake', '~> 13.0'
+  spec.add_development_dependency 'sus', '~> 0.38'
 end

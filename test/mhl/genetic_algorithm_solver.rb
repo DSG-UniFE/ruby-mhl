@@ -1,5 +1,3 @@
-require 'test_helper'
-
 describe MHL::GeneticAlgorithmSolver do
 
   let :logger do
@@ -56,7 +54,7 @@ describe MHL::GeneticAlgorithmSolver do
     )
   end
 
-  context 'concurrent' do
+  with 'concurrent' do
 
     it 'should solve a thread-safe function concurrently' do
       func = -> position do
@@ -64,12 +62,12 @@ describe MHL::GeneticAlgorithmSolver do
       end
 
       result = solver.solve(func, concurrent: true)
-      _(result[:fitness]).must_equal 0
+      expect(result[:fitness]).to be == 0
     end
 
   end
 
-  context 'sequential' do
+  with 'sequential' do
 
     it 'should solve a non-thread safe function sequentially' do
       # here we create a specially modified version of the function to optimize
@@ -84,12 +82,12 @@ describe MHL::GeneticAlgorithmSolver do
       end
 
       result = solver.solve(func)
-      _(result[:fitness]).must_equal 0
+      expect(result[:fitness]).to be == 0
     end
 
   end
 
-  context 'options' do
+  with 'options' do
 
     let :integer_opts do
       {
@@ -108,16 +106,16 @@ describe MHL::GeneticAlgorithmSolver do
     end
 
     it 'should refuse odd or excessive elitism' do
-      assert_raises(ArgumentError) { MHL::GeneticAlgorithmSolver.new(integer_opts.merge(elitism: 3)) }
-      assert_raises(ArgumentError) { MHL::GeneticAlgorithmSolver.new(integer_opts.merge(elitism: 10)) }
-      assert_raises(ArgumentError) { MHL::GeneticAlgorithmSolver.new(integer_opts.merge(elitism: -2)) }
+      expect { MHL::GeneticAlgorithmSolver.new(integer_opts.merge(elitism: 3)) }.to raise_exception(ArgumentError)
+      expect { MHL::GeneticAlgorithmSolver.new(integer_opts.merge(elitism: 10)) }.to raise_exception(ArgumentError)
+      expect { MHL::GeneticAlgorithmSolver.new(integer_opts.merge(elitism: -2)) }.to raise_exception(ArgumentError)
     end
 
     it 'should expose the per-gene mutation rate of integer genotypes' do
       solver = MHL::GeneticAlgorithmSolver.new(integer_opts)
-      _(solver.mutation_rate).must_equal 1.0
+      expect(solver.mutation_rate).to be == 1.0
       solver.mutation_rate = 0.25
-      _(solver.mutation_rate).must_equal 0.25
+      expect(solver.mutation_rate).to be == 0.25
     end
 
     it 'should not support a per-gene mutation rate for bitstring genotypes' do
@@ -130,8 +128,8 @@ describe MHL::GeneticAlgorithmSolver do
         logger: logger,
         log_level: log_level,
       )
-      _(solver.mutation_rate).must_be_nil
-      assert_raises(ArgumentError) { solver.mutation_rate = 0.1 }
+      expect(solver.mutation_rate).to be_nil
+      expect { solver.mutation_rate = 0.1 }.to raise_exception(ArgumentError)
     end
 
   end

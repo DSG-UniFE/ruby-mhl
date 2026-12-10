@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The test suite was migrated from minitest to sus: tests are in
+  `test/mhl/*.rb`, and run with `bundle exec sus` (or `bundle exec rake
+  test`).
+
 ## 0.4.0 (2026-12-10)
 
 ### Added

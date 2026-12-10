@@ -1,5 +1,3 @@
-require 'test_helper'
-
 describe MHL::MultiSwarmQPSOSolver do
   let :logger do
     :stderr
@@ -34,7 +32,7 @@ describe MHL::MultiSwarmQPSOSolver do
     ->(position) { -(position.inject(0.0) { |s, x| s += x**2 }) }
   end
 
-  context 'sequential' do
+  with 'sequential' do
     it 'should solve a non-thread safe function sequentially' do
       # here we create a specially modified version of the function to optimize
       # that raises an error if called concurrently
@@ -49,20 +47,18 @@ describe MHL::MultiSwarmQPSOSolver do
       end
 
       result = solver.solve(sequential_func)
-      assert result, 'Solver should return a result'
-      assert result[:height], 'Result should have a height'
-      assert_operator result[:height], :>=, -0.001
+      expect(result).to be_truthy
+      expect(result[:height]).to be_truthy
+      expect(result[:height]).to be >= -0.001
     end
 
     it 'should converge to the optimum of a negative sphere function' do
       result = solver.solve(func)
 
-      assert result, 'Solver should return a result'
-      assert_operator result[:height], :>=, -0.001,
-                      "Expected height close to 0 (optimum), got #{result[:height]}"
+      expect(result).to be_truthy
+      expect(result[:height]).to be >= -0.001
       result[:position].each_with_index do |x_i, i|
-        assert_in_delta 0.0, x_i, 1.0,
-                        "Expected position[#{i}] close to 0, got #{x_i}"
+        expect(x_i).to be_within(1.0).of(0.0)
       end
     end
   end

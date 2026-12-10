@@ -1,12 +1,10 @@
 require 'bundler/gem_tasks'
 
 require 'dotenv/tasks'
-require 'rake/testtask'
 
-Rake::TestTask.new do |t|
-  t.libs << 'test'
-  t.test_files = Dir.glob('test/**/*_test.rb').sort
-  t.verbose = true
+desc 'Run the test suite (with sus)'
+task :test => :dotenv do
+  sh 'sus'
 end
 
-task :test => :dotenv
+task :default => :test

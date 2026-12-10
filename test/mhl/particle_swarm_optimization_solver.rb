@@ -1,5 +1,3 @@
-require 'test_helper'
-
 describe MHL::ParticleSwarmOptimizationSolver do
 
   let :logger do
@@ -22,7 +20,7 @@ describe MHL::ParticleSwarmOptimizationSolver do
     )
   end
 
-  context 'concurrent' do
+  with 'concurrent' do
 
     it 'should solve a thread-safe function concurrently' do
       func = -> position do
@@ -30,12 +28,12 @@ describe MHL::ParticleSwarmOptimizationSolver do
       end
 
       result = solver.solve(func, concurrent: true)
-      _(result[:height].abs).must_be :<, 0.01
+      expect(result[:height].abs).to be < 0.01
     end
 
   end
 
-  context 'sequential' do
+  with 'sequential' do
 
     it 'should solve a non-thread safe function sequentially' do
       # here we create a specially modified version of the function to optimize
@@ -50,7 +48,7 @@ describe MHL::ParticleSwarmOptimizationSolver do
       end
 
       result = solver.solve(func)
-      _(result[:height].abs).must_be :<, 0.01
+      expect(result[:height].abs).to be < 0.01
     end
 
   end

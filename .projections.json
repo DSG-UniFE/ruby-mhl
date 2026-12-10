@@ -3,9 +3,9 @@
   "*.rb": {"path": "lib"},
   "lib/mhl/*.rb": {
     "type": "source",
-    "alternate": "test/mhl/{}_test.rb"
+    "alternate": "test/mhl/{}.rb"
   },
-  "test/mhl/*_test.rb": {
+  "test/mhl/*.rb": {
     "type": "test",
     "alternate": "lib/mhl/{}.rb"
   }

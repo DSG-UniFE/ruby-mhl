@@ -1,6 +1,4 @@
-require 'test_helper'
-
-describe MHL::NSGA2Solver do
+describe MHL::MOEADSolver do
   let :logger do
     :stderr
   end
@@ -9,33 +7,34 @@ describe MHL::NSGA2Solver do
     ENV['DEBUG'] ? :debug : :warn
   end
 
-  it 'should require even population size' do
-    assert_raises(ArgumentError) do
-      MHL::NSGA2Solver.new(
-        population_size: 41,
-        num_objectives: 2,
-        constraints: { min: [-5.0, -5.0], max: [5.0, 5.0] }
-      )
-    end
-  end
-
   it 'should require constraints' do
-    assert_raises(ArgumentError) do
-      MHL::NSGA2Solver.new(
-        population_size: 40,
+    expect do
+      MHL::MOEADSolver.new(
+        population_size: 50,
         num_objectives: 2
       )
-    end
+    end.to raise_exception(ArgumentError)
   end
 
   it 'should require at least 2 objectives' do
-    assert_raises(ArgumentError) do
-      MHL::NSGA2Solver.new(
-        population_size: 40,
+    expect do
+      MHL::MOEADSolver.new(
+        population_size: 50,
         num_objectives: 1,
         constraints: { min: [-5.0, -5.0], max: [5.0, 5.0] }
       )
-    end
+    end.to raise_exception(ArgumentError)
+  end
+
+  it 'should require neighborhood size not to exceed population size' do
+    expect do
+      MHL::MOEADSolver.new(
+        population_size: 10,
+        neighborhood_size: 20,
+        num_objectives: 2,
+        constraints: { min: [-5.0, -5.0], max: [5.0, 5.0] }
+      )
+    end.to raise_exception(ArgumentError)
   end
 
   # ZDT1 is a standard bi-objective test function [DEB02].
@@ -48,8 +47,9 @@ describe MHL::NSGA2Solver do
   end
 
   let :solver do
-    MHL::NSGA2Solver.new(
-      population_size: 40,
+    MHL::MOEADSolver.new(
+      population_size: 50,
+      neighborhood_size: 10,
       num_objectives: 2,
       constraints: {
         min: Array.new(dimensions, 0.0),
@@ -71,20 +71,20 @@ describe MHL::NSGA2Solver do
     end
   end
 
-  context 'concurrent' do
+  with 'concurrent' do
     it 'should solve a multi-objective problem concurrently' do
       result = solver.solve(zdt1, concurrent: true)
 
       # result should be an array of non-dominated solutions
-      assert_kind_of Array, result
-      refute_empty result
+      expect(result).to be_a(Array)
+      expect(result).not.to be(:empty?)
 
       # each solution should have :variables and :objectives keys
       result.each do |solution|
-        assert_kind_of Array, solution[:variables]
-        assert_kind_of Array, solution[:objectives]
-        assert_equal dimensions, solution[:variables].size
-        assert_equal 2, solution[:objectives].size
+        expect(solution[:variables]).to be_a(Array)
+        expect(solution[:objectives]).to be_a(Array)
+        expect(solution[:variables].size).to be == dimensions
+        expect(solution[:objectives].size).to be == 2
       end
 
       # all solutions in the returned front should be non-dominated
@@ -93,14 +93,13 @@ describe MHL::NSGA2Solver do
         result.each_with_index do |b, j|
           next if i == j
 
-          refute MHL::DominanceUtils.dominates?(a[:objectives], b[:objectives]),
-                 "Solution #{i} should not dominate solution #{j} within the Pareto front"
+          expect(MHL::DominanceUtils.dominates?(a[:objectives], b[:objectives])).to be_falsey
         end
       end
     end
   end
 
-  context 'sequential' do
+  with 'sequential' do
     it 'should solve a non-thread safe function sequentially' do
       # here we create a specially modified version of the function to optimize
       # that raises an error if called concurrently
@@ -117,12 +116,12 @@ describe MHL::NSGA2Solver do
       result = solver.solve(func)
 
       # result should be an array of non-dominated solutions
-      assert_kind_of Array, result
-      refute_empty result
+      expect(result).to be_a(Array)
+      expect(result).not.to be(:empty?)
     end
   end
 
-  context 'convergence' do
+  with 'convergence' do
     it 'should produce solutions approaching the true Pareto front on ZDT1' do
       result = solver.solve(zdt1, concurrent: true)
 
@@ -134,8 +133,8 @@ describe MHL::NSGA2Solver do
         f2 = solution[:objectives][1]
 
         # both objectives should be non-negative for ZDT1
-        assert_operator f1, :>=, 0.0
-        assert_operator f2, :>=, 0.0
+        expect(f1).to be >= 0.0
+        expect(f2).to be >= 0.0
 
         # distance to the true Pareto front at this f1 value
         f2_true = 1.0 - Math.sqrt([f1, 0.0].max)
@@ -145,10 +144,9 @@ describe MHL::NSGA2Solver do
       # generational distance: RMS of distances to the true front
       gd = Math.sqrt(distances.inject(0.0) { |s, d| s + d**2 } / distances.size)
 
-      # with 40 individuals and 50 generations on 10-dimensional ZDT1,
-      # GD should be well below 1.0 (typically < 0.1 for a working NSGA-II)
-      assert_operator gd, :<, 1.0,
-                      "Generational distance #{gd} is too large; solver may not be converging"
+      # with 50 individuals and 50 generations on 10-dimensional ZDT1,
+      # GD should be well below 1.0 (typically < 0.5 for a working MOEA/D)
+      expect(gd).to be < 1.0
     end
   end
 end

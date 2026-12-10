@@ -1,29 +1,27 @@
-require 'test_helper'
-
 describe MHL::DominanceUtils do
-  describe '.dominates?' do
+  with '.dominates?' do
     it 'should return true when a dominates b in all objectives' do
-      assert MHL::DominanceUtils.dominates?([1.0, 2.0], [3.0, 4.0])
+      expect(MHL::DominanceUtils.dominates?([1.0, 2.0], [3.0, 4.0])).to be_truthy
     end
 
     it 'should return true when a dominates b (equal in one, better in another)' do
-      assert MHL::DominanceUtils.dominates?([1.0, 2.0], [1.0, 3.0])
+      expect(MHL::DominanceUtils.dominates?([1.0, 2.0], [1.0, 3.0])).to be_truthy
     end
 
     it 'should return false when a and b are equal' do
-      refute MHL::DominanceUtils.dominates?([1.0, 2.0], [1.0, 2.0])
+      expect(MHL::DominanceUtils.dominates?([1.0, 2.0], [1.0, 2.0])).to be_falsey
     end
 
     it 'should return false when a is worse in one objective' do
-      refute MHL::DominanceUtils.dominates?([1.0, 4.0], [2.0, 3.0])
+      expect(MHL::DominanceUtils.dominates?([1.0, 4.0], [2.0, 3.0])).to be_falsey
     end
 
     it 'should return false when b dominates a' do
-      refute MHL::DominanceUtils.dominates?([3.0, 4.0], [1.0, 2.0])
+      expect(MHL::DominanceUtils.dominates?([3.0, 4.0], [1.0, 2.0])).to be_falsey
     end
   end
 
-  describe '.fast_non_dominated_sort' do
+  with '.fast_non_dominated_sort' do
     it 'should place all non-dominated solutions in the first front' do
       population = [
         { objectives: [1.0, 3.0] },
@@ -33,8 +31,8 @@ describe MHL::DominanceUtils do
 
       fronts = MHL::DominanceUtils.fast_non_dominated_sort(population)
 
-      assert_equal 1, fronts.size
-      assert_equal [0, 1, 2], fronts[0].sort
+      expect(fronts.size).to be == 1
+      expect(fronts[0].sort).to be == [0, 1, 2]
     end
 
     it 'should correctly sort into multiple fronts' do
@@ -49,10 +47,10 @@ describe MHL::DominanceUtils do
 
       fronts = MHL::DominanceUtils.fast_non_dominated_sort(population)
 
-      assert_equal 3, fronts.size
-      assert_equal [0, 1, 2], fronts[0].sort
-      assert_equal [3, 4], fronts[1].sort
-      assert_equal [5], fronts[2].sort
+      expect(fronts.size).to be == 3
+      expect(fronts[0].sort).to be == [0, 1, 2]
+      expect(fronts[1].sort).to be == [3, 4]
+      expect(fronts[2].sort).to be == [5]
     end
 
     it 'should handle a single individual' do
@@ -60,12 +58,12 @@ describe MHL::DominanceUtils do
 
       fronts = MHL::DominanceUtils.fast_non_dominated_sort(population)
 
-      assert_equal 1, fronts.size
-      assert_equal [0], fronts[0]
+      expect(fronts.size).to be == 1
+      expect(fronts[0]).to be == [0]
     end
   end
 
-  describe '.crowding_distance_assignment' do
+  with '.crowding_distance_assignment' do
     it 'should assign infinite distance to boundary solutions' do
       population = [
         { objectives: [1.0, 5.0] },
@@ -76,8 +74,8 @@ describe MHL::DominanceUtils do
 
       distances = MHL::DominanceUtils.crowding_distance_assignment(front, population)
 
-      assert_equal Float::INFINITY, distances[0]
-      assert_equal Float::INFINITY, distances[2]
+      expect(distances[0]).to be == Float::INFINITY
+      expect(distances[2]).to be == Float::INFINITY
     end
 
     it 'should assign finite distance to interior solutions' do
@@ -90,8 +88,8 @@ describe MHL::DominanceUtils do
 
       distances = MHL::DominanceUtils.crowding_distance_assignment(front, population)
 
-      assert distances[1] > 0.0
-      assert distances[1] < Float::INFINITY
+      expect(distances[1] > 0.0).to be_truthy
+      expect(distances[1] < Float::INFINITY).to be_truthy
     end
 
     it 'should handle fronts with two solutions' do
@@ -103,8 +101,8 @@ describe MHL::DominanceUtils do
 
       distances = MHL::DominanceUtils.crowding_distance_assignment(front, population)
 
-      assert_equal 0.0, distances[0]
-      assert_equal 0.0, distances[1]
+      expect(distances[0]).to be == 0.0
+      expect(distances[1]).to be == 0.0
     end
 
     it 'should handle identical objective values gracefully' do
@@ -119,7 +117,7 @@ describe MHL::DominanceUtils do
 
       # boundary points still get infinity; interior stays finite
       # (range is zero so no contribution from either objective)
-      distances.each_value { |d| assert d >= 0.0 }
+      distances.each_value { |d| expect(d >= 0.0).to be_truthy }
     end
   end
 end

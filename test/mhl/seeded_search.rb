@@ -1,5 +1,3 @@
-require 'test_helper'
-
 # Reproducibility of the multi-objective solvers with opts[:seed], and the
 # random search baseline.
 describe 'multi-objective solvers with a seed' do
@@ -44,63 +42,67 @@ describe 'multi-objective solvers with a seed' do
     it "#{name}: the same seed gives the same Pareto front" do
       a = solvers[name].call(42).solve(zdt1)
       b = solvers[name].call(42).solve(zdt1)
-      assert_equal a, b
+      expect(b).to be == a
     end
 
     it "#{name}: the same seed gives the same Pareto front with concurrent evaluation" do
       a = solvers[name].call(42).solve(zdt1)
       b = solvers[name].call(42).solve(zdt1, concurrent: true)
-      assert_equal a, b
+      expect(b).to be == a
     end
 
     it "#{name}: different seeds give different Pareto fronts" do
       a = solvers[name].call(1).solve(zdt1)
       b = solvers[name].call(2).solve(zdt1)
-      refute_equal a, b
+      expect(b).not.to be == a
     end
 
     it "#{name}: the same seed gives the same Pareto front with evaluation in 4 processes" do
       skip 'fork not available' unless MHL::ParallelEvaluation.available?
       a = solvers[name].call(42).solve(zdt1)
       b = solvers[name].call(42).solve(zdt1, processes: 4)
-      assert_equal a, b
+      expect(b).to be == a
     end
 
     it "#{name}: a Random instance can be passed instead of a seed" do
       a = solvers[name].call(7).solve(zdt1)
       solver = solvers[name].call(nil)
       solver.instance_variable_set(:@random, Random.new(7))
-      assert_equal a, solver.solve(zdt1)
+      expect(solver.solve(zdt1)).to be == a
     end
   end
 end
 
 describe MHL::ParallelEvaluation do
-  before do
-    skip 'fork not available' unless MHL::ParallelEvaluation.available?
-  end
-
+  # NOTE: sus does not support skip in before hooks, so every test checks
+  # whether fork is available
   it 'should evaluate every member without objectives, in order' do
+    skip 'fork not available' unless MHL::ParallelEvaluation.available?
+
     pop = (0...10).map { |i| { variables: [i.to_f] } }
     pop[3][:objectives] = [:kept]
     MHL::ParallelEvaluation.call(pop, ->(x) { [x[0] * 2, Process.pid] }, 3)
-    assert_equal [:kept], pop[3][:objectives]
-    (pop - [pop[3]]).each { |m| assert_equal m[:variables][0] * 2, m[:objectives][0] }
-    refute_includes pop.map { |m| m[:objectives][1] }, Process.pid
+    expect(pop[3][:objectives]).to be == [:kept]
+    (pop - [pop[3]]).each { |m| expect(m[:objectives][0]).to be == (m[:variables][0] * 2) }
+    expect(pop.map { |m| m[:objectives][1] }).not.to be(:include?, Process.pid)
   end
 
   it 'should raise in the parent an exception of the objective function' do
+    skip 'fork not available' unless MHL::ParallelEvaluation.available?
+
     pop = (0...4).map { |i| { variables: [i] } }
-    err = assert_raises(MHL::ParallelEvaluation::ChildError) do
+    expect do
       MHL::ParallelEvaluation.call(pop, ->(x) { x[0] == 2 ? raise(ArgumentError, 'boom') : [x[0]] }, 2)
-    end
-    assert_match(/member 2 raised ArgumentError: boom/, err.message)
+    end.to raise_exception(MHL::ParallelEvaluation::ChildError,
+                           message: be =~ /member 2 raised ArgumentError: boom/)
   end
 
   it 'should return results larger than a pipe buffer' do
+    skip 'fork not available' unless MHL::ParallelEvaluation.available?
+
     pop = (0...3).map { |i| { variables: [i] } }
     MHL::ParallelEvaluation.call(pop, ->(x) { Array.new(100_000, x[0]) }, 3)
-    pop.each { |m| assert_equal 100_000, m[:objectives].size }
+    pop.each { |m| expect(m[:objectives].size).to be == 100_000 }
   end
 end
 
@@ -110,13 +112,13 @@ describe MHL::RandomSearchSolver do
   end
 
   it 'should require constraints' do
-    assert_raises(ArgumentError) { MHL::RandomSearchSolver.new(num_objectives: 2) }
+    expect { MHL::RandomSearchSolver.new(num_objectives: 2) }.to raise_exception(ArgumentError)
   end
 
   it 'should require at least 2 objectives' do
-    assert_raises(ArgumentError) do
+    expect do
       MHL::RandomSearchSolver.new(num_objectives: 1, constraints: constraints)
-    end
+    end.to raise_exception(ArgumentError)
   end
 
   it 'should evaluate population_size points per iteration and return a non-dominated set' do
@@ -130,13 +132,13 @@ describe MHL::RandomSearchSolver do
                                          exit_condition: ->(it, _archive) { it >= 4 })
     result = solver.solve(func)
 
-    assert_equal 60, evaluations
-    assert_equal 4, solver.best_positions.size
-    refute_empty result
+    expect(evaluations).to be == 60
+    expect(solver.best_positions.size).to be == 4
+    expect(result).not.to be(:empty?)
     result.each do |a|
-      a[:variables].each { |v| assert_includes 0.0..1.0, v }
+      a[:variables].each { |v| expect(0.0..1.0).to be(:include?, v) }
       result.each do |b|
-        refute MHL::DominanceUtils.dominates?(a[:objectives], b[:objectives])
+        expect(MHL::DominanceUtils.dominates?(a[:objectives], b[:objectives])).to be_falsey
       end
     end
   end
@@ -147,6 +149,6 @@ describe MHL::RandomSearchSolver do
                                          random_position_func: -> { [0.5, 0.5, 0.5] },
                                          exit_condition: ->(it, _archive) { it >= 1 })
     result = solver.solve(->(x) { [x[0], x[1]] })
-    result.each { |s| assert_equal [0.5, 0.5, 0.5], s[:variables] }
+    result.each { |s| expect(s[:variables]).to be == [0.5, 0.5, 0.5] }
   end
 end
