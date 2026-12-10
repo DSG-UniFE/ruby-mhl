@@ -7,7 +7,7 @@
 # Optimizer on classical continuous optimization test functions.
 #
 # Usage:
-#   bundle exec ruby bin/benchmark [OPTIONS]
+#   bundle exec ruby extra/benchmark [OPTIONS]
 #
 # Options:
 #   --dimensions N   Problem dimensionality (default: 10)

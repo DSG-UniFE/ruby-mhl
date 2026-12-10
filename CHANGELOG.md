@@ -22,7 +22,7 @@
     run in parallel despite the GVL.
 - `GreyWolfSolver`, an implementation of the Grey Wolf Optimizer (by Filippo
   Poltronieri).
-- `bin/benchmark`, a script comparing PSO, QPSO, multi-swarm QPSO, GA and GWO
+- `extra/benchmark`, a script comparing PSO, QPSO, multi-swarm QPSO, GA and GWO
   on classical continuous test functions (by Filippo Poltronieri).
 - `best_positions` reader in the GA, QPSO, multi-swarm QPSO and GWO solvers,
   with the best fitness after each iteration, and in the NSGA-II and MOEA/D

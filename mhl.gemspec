@@ -30,6 +30,8 @@ Gem::Specification.new do |spec|
   # logger is no longer a default gem since Ruby 4.0
   spec.add_dependency 'logger'
 
+  # benchmark (used by extra/benchmark) is no longer a default gem since Ruby 4.0
+  spec.add_development_dependency 'benchmark'
   spec.add_development_dependency 'bundler', '>= 2.2.10'
   spec.add_development_dependency 'dotenv', '>= 2.5'
   spec.add_development_dependency 'minitest', '>= 5.16'
